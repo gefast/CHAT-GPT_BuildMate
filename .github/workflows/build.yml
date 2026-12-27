@@ -1,4 +1,4 @@
-name: Build BuildMate 0.4.1 (EditBox fix)
+name: Build BuildMate 0.4.2 (Quick Place target fix)
 
 on:
   push:
@@ -29,44 +29,34 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="BuildMate-source-0.4.1-editbox-fixed.zip"
-          expected="cce4264f271a440880b0399f5c0fd6f3b5c04a81c47293402acc341bc035a14d"
+          archive="BuildMate-source-0.4.2-quickplace-fix.zip"
+          expected="35c2f68d2b2b0219dc403e9fa5e018efb5134e9b652a2cc689289d5ad22399c3"
           if [[ ! -f "$archive" ]]; then
-            echo "Не найден $archive в корне репозитория. Загрузи именно новый ZIP, не распаковывая его."
+            echo "Не найден $archive в корне репозитория. Загрузи новый ZIP, не распаковывая."
             exit 1
           fi
           actual="$(sha256sum "$archive" | awk '{print $1}')"
           echo "SHA-256: $actual"
-          if [[ "$actual" != "$expected" ]]; then
-            echo "Хэш ZIP не совпадает. Замени старый архив на BuildMate-source-0.4.1-editbox-fixed.zip."
-            exit 1
-          fi
+          [[ "$actual" == "$expected" ]] || { echo "Хэш не совпадает — используется не тот ZIP."; exit 1; }
           unzip -tq "$archive"
 
-      - name: Extract and validate BuildMate sources
+      - name: Extract and validate Quick Place fix
         shell: bash
         run: |
           set -euo pipefail
           mkdir project
-          unzip -q BuildMate-source-0.4.1-editbox-fixed.zip -d project
+          unzip -q BuildMate-source-0.4.2-quickplace-fix.zip -d project
           test -f project/build.gradle
-          test -f project/gradle.properties
           version="$(grep '^mod_version=' project/gradle.properties | cut -d= -f2)"
-          [[ "$version" == "0.4.1" ]]
-          for file in BuildMateProfilesScreen.java BuildMateSelectionScreen.java BuildMateScreen.java; do
-            source="project/src/client/java/ru/buildmate/client/$file"
-            test -f "$source"
-            grep -q 'net.minecraft.client.gui.components.EditBox' "$source"
-          done
-          if grep -R -n --include='*.java' -E 'TextFieldWidget|net\.minecraft\.client\.gui\.widget|displayClientMessage\(' project/src; then
-            echo "Найдены устаревшие имена API."
+          [[ "$version" == "0.4.2" ]]
+          easy="project/src/client/java/ru/buildmate/client/BuildMateEasyPlace.java"
+          grep -q 'wantedAtDestination' "$easy"
+          grep -q 'if (BuildMateConfig.easyPlace())' "$easy"
+          if grep -q 'expectedAt(clicked)' "$easy"; then
+            echo 'Найден старый fallback expectedAt(clicked), сборка остановлена.'
             exit 1
           fi
-          if grep -R -n --include='*.gradle' -E 'modImplementation|modCompileOnly' project; then
-            echo "Найдены старые Loom-конфигурации зависимостей."
-            exit 1
-          fi
-          echo "Archive hash, project version and EditBox migration verified."
+          echo 'Quick Place target validation verified.'
 
       - name: Build the mod
         shell: bash
@@ -81,15 +71,19 @@ jobs:
         run: |
           {
             echo '### BuildMate build diagnostics'
-            echo 'Используй BuildMate-source-0.4.1-editbox-fixed.zip. Скопируй вывод шага Build the mod, если компиляция снова упадёт.'
-            echo '```text'
-            if [[ -f project/build.log ]]; then tail -n 180 project/build.log; else echo 'Gradle не дошёл до компиляции; смотри предварительную проверку выше.'; fi
-            echo '```'
+            echo 'Смотри шаг Verify или Build the mod. При ошибке компиляции пришли полный лог.'
+            if [[ -f project/build.log ]]; then
+              echo '```text' >> "$GITHUB_STEP_SUMMARY"
+              tail -n 180 project/build.log >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo 'Gradle не дошёл до компиляции.' >> "$GITHUB_STEP_SUMMARY"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.4.1-editbox-fixed
-          path: project/build/libs/buildmate-0.4.1.jar
+          name: BuildMate-0.4.2-quickplace-fix
+          path: project/build/libs/buildmate-0.4.2.jar
           if-no-files-found: error
