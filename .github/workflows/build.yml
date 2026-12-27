@@ -1,4 +1,4 @@
-name: Build BuildMate 0.4.1
+name: Build BuildMate 0.4.1 (EditBox fix)
 
 on:
   push:
@@ -29,8 +29,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="BuildMate-source-0.4.1.zip"
-          expected="85a35c391c022eca82d24a425e078d8a4310a45167435fe1c4a5ed740f7d5939"
+          archive="BuildMate-source-0.4.1-editbox-fixed.zip"
+          expected="cce4264f271a440880b0399f5c0fd6f3b5c04a81c47293402acc341bc035a14d"
           if [[ ! -f "$archive" ]]; then
             echo "Не найден $archive в корне репозитория. Загрузи именно новый ZIP, не распаковывая его."
             exit 1
@@ -38,34 +38,35 @@ jobs:
           actual="$(sha256sum "$archive" | awk '{print $1}')"
           echo "SHA-256: $actual"
           if [[ "$actual" != "$expected" ]]; then
-            echo "Хэш ZIP не совпадает. GitHub нашёл другой/старый архив. Удали или замени его и загрузи BuildMate-source-0.4.1.zip заново."
+            echo "Хэш ZIP не совпадает. Замени старый архив на BuildMate-source-0.4.1-editbox-fixed.zip."
             exit 1
           fi
           unzip -tq "$archive"
 
-      - name: Extract BuildMate source archive
+      - name: Extract and validate BuildMate sources
         shell: bash
         run: |
           set -euo pipefail
           mkdir project
-          unzip -q BuildMate-source-0.4.1.zip -d project
+          unzip -q BuildMate-source-0.4.1-editbox-fixed.zip -d project
           test -f project/build.gradle
           test -f project/gradle.properties
-          test -f project/src/client/java/ru/buildmate/client/BuildMateMessages.java
           version="$(grep '^mod_version=' project/gradle.properties | cut -d= -f2)"
-          if [[ "$version" != "0.4.1" ]]; then
-            echo "Ожидалась версия исходников 0.4.1, получена: $version"
+          [[ "$version" == "0.4.1" ]]
+          for file in BuildMateProfilesScreen.java BuildMateSelectionScreen.java BuildMateScreen.java; do
+            source="project/src/client/java/ru/buildmate/client/$file"
+            test -f "$source"
+            grep -q 'net.minecraft.client.gui.components.EditBox' "$source"
+          done
+          if grep -R -n --include='*.java' -E 'TextFieldWidget|net\.minecraft\.client\.gui\.widget|displayClientMessage\(' project/src; then
+            echo "Найдены устаревшие имена API."
             exit 1
           fi
-          if grep -R -n --include='*.java' 'displayClientMessage(' project/src; then
-            echo "Обнаружен устаревший displayClientMessage(). В Minecraft 26.4 используй BuildMateMessages.overlay()/sendOverlayMessage()."
+          if grep -R -n --include='*.gradle' -E 'modImplementation|modCompileOnly' project; then
+            echo "Найдены старые Loom-конфигурации зависимостей."
             exit 1
           fi
-          if grep -R -n --include='*.gradle' 'modImplementation\|modCompileOnly' project; then
-            echo "Найдены старые Loom-конфигурации зависимостей. Для не обфусцированного Loom 26.1+ используй implementation/compileOnly."
-            exit 1
-          fi
-          echo "Source archive SHA, version, notification API and Gradle configurations verified."
+          echo "Archive hash, project version and EditBox migration verified."
 
       - name: Build the mod
         shell: bash
@@ -80,19 +81,15 @@ jobs:
         run: |
           {
             echo '### BuildMate build diagnostics'
-            echo 'Проверь, что использован BuildMate-source-0.4.1.zip. Если ошибка компиляции повторится, скопируй раздел Build the mod.'
+            echo 'Используй BuildMate-source-0.4.1-editbox-fixed.zip. Скопируй вывод шага Build the mod, если компиляция снова упадёт.'
             echo '```text'
-            if [[ -f project/build.log ]]; then
-              tail -n 160 project/build.log
-            else
-              echo 'Gradle не дошёл до компиляции. Смотри сообщения предварительной проверки выше.'
-            fi
+            if [[ -f project/build.log ]]; then tail -n 180 project/build.log; else echo 'Gradle не дошёл до компиляции; смотри предварительную проверку выше.'; fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.4.1
+          name: BuildMate-0.4.1-editbox-fixed
           path: project/build/libs/buildmate-0.4.1.jar
           if-no-files-found: error
