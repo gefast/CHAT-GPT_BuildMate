@@ -1,0 +1,98 @@
+name: Build BuildMate 0.4.1
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle 9.9.0
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.0'
+
+      - name: Verify the exact source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="BuildMate-source-0.4.1.zip"
+          expected="85a35c391c022eca82d24a425e078d8a4310a45167435fe1c4a5ed740f7d5939"
+          if [[ ! -f "$archive" ]]; then
+            echo "Не найден $archive в корне репозитория. Загрузи именно новый ZIP, не распаковывая его."
+            exit 1
+          fi
+          actual="$(sha256sum "$archive" | awk '{print $1}')"
+          echo "SHA-256: $actual"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "Хэш ZIP не совпадает. GitHub нашёл другой/старый архив. Удали или замени его и загрузи BuildMate-source-0.4.1.zip заново."
+            exit 1
+          fi
+          unzip -tq "$archive"
+
+      - name: Extract BuildMate source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir project
+          unzip -q BuildMate-source-0.4.1.zip -d project
+          test -f project/build.gradle
+          test -f project/gradle.properties
+          test -f project/src/client/java/ru/buildmate/client/BuildMateMessages.java
+          version="$(grep '^mod_version=' project/gradle.properties | cut -d= -f2)"
+          if [[ "$version" != "0.4.1" ]]; then
+            echo "Ожидалась версия исходников 0.4.1, получена: $version"
+            exit 1
+          fi
+          if grep -R -n --include='*.java' 'displayClientMessage(' project/src; then
+            echo "Обнаружен устаревший displayClientMessage(). В Minecraft 26.4 используй BuildMateMessages.overlay()/sendOverlayMessage()."
+            exit 1
+          fi
+          if grep -R -n --include='*.gradle' 'modImplementation\|modCompileOnly' project; then
+            echo "Найдены старые Loom-конфигурации зависимостей. Для не обфусцированного Loom 26.1+ используй implementation/compileOnly."
+            exit 1
+          fi
+          echo "Source archive SHA, version, notification API and Gradle configurations verified."
+
+      - name: Build the mod
+        shell: bash
+        working-directory: project
+        run: |
+          set -o pipefail
+          gradle clean build --no-daemon --no-configuration-cache 2>&1 | tee build.log
+
+      - name: Show build errors on the run page
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '### BuildMate build diagnostics'
+            echo 'Проверь, что использован BuildMate-source-0.4.1.zip. Если ошибка компиляции повторится, скопируй раздел Build the mod.'
+            echo '```text'
+            if [[ -f project/build.log ]]; then
+              tail -n 160 project/build.log
+            else
+              echo 'Gradle не дошёл до компиляции. Смотри сообщения предварительной проверки выше.'
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the mod JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: BuildMate-0.4.1
+          path: project/build/libs/buildmate-0.4.1.jar
+          if-no-files-found: error
