@@ -32,7 +32,7 @@ jobs:
           ARCHIVE="BuildMate-source-0.4.3-hud-aim-selection.zip"
           test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
           echo "64146f0ccbc359dd8d55b67a29278278d64d13bd34348d6cc06d1ac9eb6d4b12  $ARCHIVE" | sha256sum --check
-          cat tools/apply_patch_0_4_4.py.gz.part* > tools/apply_patch_0_4_4.py.gz
+          cat tools/apply_patch_0_4_4.py.gz.part* | base64 --decode > tools/apply_patch_0_4_4.py.gz
           gzip -t tools/apply_patch_0_4_4.py.gz
           gzip -dc tools/apply_patch_0_4_4.py.gz > tools/apply_patch_0_4_4.py
           echo "baf1d6d75268092de450a9127c13a486cbce82a3e7b9be6accb82c2f841c85b0  tools/apply_patch_0_4_4.py" | sha256sum --check
