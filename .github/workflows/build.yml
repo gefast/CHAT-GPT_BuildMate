@@ -1,4 +1,4 @@
-name: Build BuildMate 0.4.2 (Quick Place target fix)
+name: Build BuildMate 0.4.3
 
 on:
   push:
@@ -25,42 +25,28 @@ jobs:
         with:
           gradle-version: '9.9.0'
 
-      - name: Verify the exact source archive
+      - name: Verify and extract exact source archive
         shell: bash
         run: |
           set -euo pipefail
-          archive="BuildMate-source-0.4.2-quickplace-fix.zip"
-          expected="35c2f68d2b2b0219dc403e9fa5e018efb5134e9b652a2cc689289d5ad22399c3"
-          if [[ ! -f "$archive" ]]; then
-            echo "Не найден $archive в корне репозитория. Загрузи новый ZIP, не распаковывая."
-            exit 1
-          fi
-          actual="$(sha256sum "$archive" | awk '{print $1}')"
-          echo "SHA-256: $actual"
-          [[ "$actual" == "$expected" ]] || { echo "Хэш не совпадает — используется не тот ZIP."; exit 1; }
-          unzip -tq "$archive"
-
-      - name: Extract and validate Quick Place fix
-        shell: bash
-        run: |
-          set -euo pipefail
+          ARCHIVE="BuildMate-source-0.4.3-hud-aim-selection.zip"
+          test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
+          echo "64146f0ccbc359dd8d55b67a29278278d64d13bd34348d6cc06d1ac9eb6d4b12  $ARCHIVE" | sha256sum --check --status || { echo "Source archive SHA-256 does not match the reviewed 0.4.3 package"; exit 1; }
           mkdir project
-          unzip -q BuildMate-source-0.4.2-quickplace-fix.zip -d project
-          test -f project/build.gradle
-          version="$(grep '^mod_version=' project/gradle.properties | cut -d= -f2)"
-          [[ "$version" == "0.4.2" ]]
-          easy="project/src/client/java/ru/buildmate/client/BuildMateEasyPlace.java"
-          grep -q 'wantedAtDestination' "$easy"
-          grep -q 'if (BuildMateConfig.easyPlace())' "$easy"
-          if grep -q 'expectedAt(clicked)' "$easy"; then
-            echo 'Найден старый fallback expectedAt(clicked), сборка остановлена.'
+          unzip -q "$ARCHIVE" -d project
+          grep -q '^mod_version=0.4.3$' project/gradle.properties
+          grep -q 'if (st == CORRECT) continue;' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
+          grep -q 'BuildMateGui.wrapLines' project/src/client/java/ru/buildmate/client/BuildMateHud.java
+          grep -q 'AttackBlockCallback.EVENT.register' project/src/client/java/ru/buildmate/client/BuildMateSelection.java
+          grep -q 'UseBlockCallback.EVENT.register' project/src/client/java/ru/buildmate/client/BuildMateSelection.java
+          if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly' project/src project/build.gradle; then
+            echo "Legacy or incompatible API/configuration was found in the selected source archive"
             exit 1
           fi
-          echo 'Quick Place target validation verified.'
 
       - name: Build the mod
-        shell: bash
         working-directory: project
+        shell: bash
         run: |
           set -o pipefail
           gradle clean build --no-daemon --no-configuration-cache 2>&1 | tee build.log
@@ -69,21 +55,14 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          {
-            echo '### BuildMate build diagnostics'
-            echo 'Смотри шаг Verify или Build the mod. При ошибке компиляции пришли полный лог.'
-            if [[ -f project/build.log ]]; then
-              echo '```text' >> "$GITHUB_STEP_SUMMARY"
-              tail -n 180 project/build.log >> "$GITHUB_STEP_SUMMARY"
-              echo '```' >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo 'Gradle не дошёл до компиляции.' >> "$GITHUB_STEP_SUMMARY"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.4.3 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.4.2-quickplace-fix
-          path: project/build/libs/buildmate-0.4.2.jar
+          name: BuildMate-0.4.3
+          path: project/build/libs/buildmate-0.4.3.jar
           if-no-files-found: error
