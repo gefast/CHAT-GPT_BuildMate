@@ -1,0 +1,9 @@
+--- a/src/client/java/ru/buildmate/client/BuildMateHud.java
++++ b/src/client/java/ru/buildmate/client/BuildMateHud.java
+@@ -169,4 +169,5 @@
+       if(s.contains("half=top")||s.contains("type=top"))out.add("верхняя половина");else if(s.contains("half=bottom")||s.contains("type=bottom"))out.add("нижняя половина");
+       if(s.contains("type=double"))out.add("двойная плита");return String.join(" · ",out);
+    }
+-   private record StatusEntry(List<String> fileLines,List<String> progressLines,List<String> errorLines,float fraction) { }\n}
++   private record StatusEntry(List<String> fileLines,List<String> progressLines,List<String> errorLines,float fraction) { }
++}

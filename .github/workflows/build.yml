@@ -84,7 +84,12 @@ jobs:
           bzip2 -dc /tmp/BuildMate-0.5.1.patch.bz2 > /tmp/BuildMate-0.5.1.patch
           echo "501a6f9f41289c07d5560fb72537b7f49bcf610ac6027232e653de2b935e4719  /tmp/BuildMate-0.5.1.patch" | sha256sum --check
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.1.patch
+          test -f patches/BuildMate-0.5.1-compile-fix.patch
+          patch --directory=project -p1 --forward < patches/BuildMate-0.5.1-compile-fix.patch
           grep -qx 'mod_version=0.5.1' project/gradle.properties
+          if grep -R -nF '\\n}' project/src/client/java; then
+            echo "A literal newline escape remains in Java source"; exit 1
+          fi
           grep -q 'readLegacyMceditBlueprint' project/src/client/java/ru/buildmate/client/BuildMateSchematicReader.java
           grep -q 'endsWith(".schematic")' project/src/client/java/ru/buildmate/client/BuildMateFiles.java
           grep -q 'progressSnapshot' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
