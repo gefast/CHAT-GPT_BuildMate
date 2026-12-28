@@ -1,4 +1,4 @@
-name: Build BuildMate 0.4.4 — visibility and bounds
+name: Build BuildMate 0.4.4 — source export for 0.4.5 work
 
 on:
   push:
@@ -53,6 +53,14 @@ jobs:
           if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly' project/src/client/java project/build.gradle; then
             echo "Legacy or incompatible API/configuration was found"; exit 1
           fi
+
+      - name: Export verified 0.4.4 source tree
+        uses: actions/upload-artifact@v7
+        with:
+          name: BuildMate-source-0.4.4-dev
+          path: project/
+          if-no-files-found: error
+          compression-level: 0
 
       - name: Build the mod
         working-directory: project
