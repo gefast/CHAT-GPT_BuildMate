@@ -1,7 +1,9 @@
-name: Build BuildMate 0.4.4 — source export for 0.4.5 work
+name: Build BuildMate 0.4.5
 
 on:
   push:
+    branches:
+      - buildmate-0.4.5
   workflow_dispatch:
 
 permissions:
@@ -32,10 +34,10 @@ jobs:
           ARCHIVE="BuildMate-source-0.4.3-hud-aim-selection.zip"
           test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
           echo "64146f0ccbc359dd8d55b67a29278278d64d13bd34348d6cc06d1ac9eb6d4b12  $ARCHIVE" | sha256sum --check
-          cat tools/apply_patch_0_4_4.py.gz.part* | base64 --decode > tools/apply_patch_0_4_4.py.gz
-          gzip -t tools/apply_patch_0_4_4.py.gz
-          gzip -dc tools/apply_patch_0_4_4.py.gz > tools/apply_patch_0_4_4.py
-          echo "baf1d6d75268092de450a9127c13a486cbce82a3e7b9be6accb82c2f841c85b0  tools/apply_patch_0_4_4.py" | sha256sum --check
+          cat tools/apply_patch_0_4_4.py.gz.part* | base64 --decode > /tmp/apply_patch_0_4_4.py.gz
+          gzip -t /tmp/apply_patch_0_4_4.py.gz
+          gzip -dc /tmp/apply_patch_0_4_4.py.gz > /tmp/apply_patch_0_4_4.py
+          echo "baf1d6d75268092de450a9127c13a486cbce82a3e7b9be6accb82c2f841c85b0  /tmp/apply_patch_0_4_4.py" | sha256sum --check
           mkdir project
           unzip -q "$ARCHIVE" -d project
 
@@ -43,8 +45,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/apply_patch_0_4_4.py project
-          grep -q '^mod_version=0.4.4$' project/gradle.properties
+          python3 /tmp/apply_patch_0_4_4.py project
+          grep -qx 'mod_version=0.4.4' project/gradle.properties
           grep -q 'hologramRenderDistance' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
           grep -q 'showHologramBounds' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
           grep -q 'continuousPlacement' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
@@ -54,10 +56,52 @@ jobs:
             echo "Legacy or incompatible API/configuration was found"; exit 1
           fi
 
-      - name: Export verified 0.4.4 source tree
+      - name: Apply the 0.4.5 feature patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.4.5.patch.bz2.b64"
+          cat "${PATCH_B64}.part"* | base64 --decode > /tmp/BuildMate-0.4.5.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.4.5.patch.bz2
+          bzip2 -dc /tmp/BuildMate-0.4.5.patch.bz2 > /tmp/BuildMate-0.4.5.patch
+          echo "a1cd85fe35f5ddaf866df7f2f63ddf14b74c748820e8f5f09f25330e33de85ff  /tmp/BuildMate-0.4.5.patch" | sha256sum --check
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.4.5.patch
+          grep -qx 'mod_version=0.4.5' project/gradle.properties
+          grep -q 'visibleBuildSet' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
+          grep -q 'getSingleplayerServer' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
+          grep -q 'sendCommand' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
+          grep -q 'PartStage' project/src/client/java/ru/buildmate/client/BuildMatePartsScreen.java
+          grep -q 'graphics.item' project/src/client/java/ru/buildmate/client/BuildMatePreview.java
+          grep -q 'CHAT-GPT_BuildMate' project/src/main/resources/fabric.mod.json
+          if grep -R -n 'github.com/gefast/BuildMate' project/src/main/resources project/README.md; then
+            echo "Old project URL remains in current sources"; exit 1
+          fi
+
+      - name: Validate metadata and resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("project")
+          for path in [
+              root / "src/main/resources/fabric.mod.json",
+              root / "src/main/resources/assets/buildmate/lang/ru_ru.json",
+              root / "src/main/resources/assets/buildmate/lang/en_us.json",
+          ]:
+              json.loads(path.read_text(encoding="utf-8"))
+          metadata = json.loads((root / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8"))
+          assert metadata["id"] == "buildmate"
+          assert metadata["authors"] == ["gefast"]
+          assert metadata["contact"]["homepage"] == "https://github.com/gefast/CHAT-GPT_BuildMate"
+          print("JSON, author and Mod Menu project link checks passed.")
+          PY
+
+      - name: Export BuildMate 0.4.5 source
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-source-0.4.4-dev
+          name: BuildMate-source-0.4.5
           path: project/
           if-no-files-found: error
           compression-level: 0
@@ -70,10 +114,10 @@ jobs:
           gradle clean build --no-daemon --no-configuration-cache 2>&1 | tee build.log
 
       - name: Show build errors on the run page
-        if: failure()
+        if: ${{ failure() }}
         shell: bash
         run: |
-          echo '### BuildMate 0.4.4 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.4.5 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -81,6 +125,7 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.4.4-visibility-boundaries
-          path: project/build/libs/buildmate-0.4.4.jar
+          name: BuildMate-0.4.5
+          path: project/build/libs/buildmate-0.4.5.jar
           if-no-files-found: error
+          compression-level: 0
