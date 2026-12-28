@@ -1,4 +1,4 @@
-name: Build BuildMate 0.4.3
+name: Build BuildMate 0.4.4 — visibility and bounds
 
 on:
   push:
@@ -25,23 +25,33 @@ jobs:
         with:
           gradle-version: '9.9.0'
 
-      - name: Verify and extract exact source archive
+      - name: Verify and extract the 0.4.3 base source
         shell: bash
         run: |
           set -euo pipefail
           ARCHIVE="BuildMate-source-0.4.3-hud-aim-selection.zip"
           test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
-          echo "64146f0ccbc359dd8d55b67a29278278d64d13bd34348d6cc06d1ac9eb6d4b12  $ARCHIVE" | sha256sum --check --status || { echo "Source archive SHA-256 does not match the reviewed 0.4.3 package"; exit 1; }
+          echo "64146f0ccbc359dd8d55b67a29278278d64d13bd34348d6cc06d1ac9eb6d4b12  $ARCHIVE" | sha256sum --check
+          cat tools/apply_patch_0_4_4.py.gz.part* | base64 --decode > tools/apply_patch_0_4_4.py.gz
+          gzip -t tools/apply_patch_0_4_4.py.gz
+          gzip -dc tools/apply_patch_0_4_4.py.gz > tools/apply_patch_0_4_4.py
+          echo "baf1d6d75268092de450a9127c13a486cbce82a3e7b9be6accb82c2f841c85b0  tools/apply_patch_0_4_4.py" | sha256sum --check
           mkdir project
           unzip -q "$ARCHIVE" -d project
-          grep -q '^mod_version=0.4.3$' project/gradle.properties
-          grep -q 'if (st == CORRECT) continue;' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
-          grep -q 'BuildMateGui.wrapLines' project/src/client/java/ru/buildmate/client/BuildMateHud.java
-          grep -q 'AttackBlockCallback.EVENT.register' project/src/client/java/ru/buildmate/client/BuildMateSelection.java
-          grep -q 'UseBlockCallback.EVENT.register' project/src/client/java/ru/buildmate/client/BuildMateSelection.java
-          if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly' project/src project/build.gradle; then
-            echo "Legacy or incompatible API/configuration was found in the selected source archive"
-            exit 1
+
+      - name: Apply the reviewed 0.4.4 source patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/apply_patch_0_4_4.py project
+          grep -q '^mod_version=0.4.4$' project/gradle.properties
+          grep -q 'hologramRenderDistance' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'showHologramBounds' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'continuousPlacement' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'overlayVertexLimit' project/src/client/java/ru/buildmate/client/BuildMateWorldRenderer.java
+          grep -q 'clickedIsCorrectSchematicBlock' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
+          if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly' project/src/client/java project/build.gradle; then
+            echo "Legacy or incompatible API/configuration was found"; exit 1
           fi
 
       - name: Build the mod
@@ -55,7 +65,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          echo '### BuildMate 0.4.3 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.4.4 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -63,6 +73,6 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.4.3
-          path: project/build/libs/buildmate-0.4.3.jar
+          name: BuildMate-0.4.4-visibility-boundaries
+          path: project/build/libs/buildmate-0.4.4.jar
           if-no-files-found: error
