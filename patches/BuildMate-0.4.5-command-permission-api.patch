@@ -1,0 +1,27 @@
+--- a/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
++++ b/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
+@@ -1,6 +1,6 @@
+ package ru.buildmate.client;
+ 
+-import com.mojang.brigadier.tree.CommandNode;
++import net.minecraft.commands.SuggestionBox;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.commands.arguments.blocks.BlockStateParser;
+ import net.minecraft.core.BlockPos;
+@@ -112,8 +112,14 @@
+    private static boolean hasSetBlockPermission(Minecraft mc) {
+       if (mc == null || mc.getConnection() == null) return false;
+       try {
+-         CommandNode<?> root = mc.getConnection().commands.getRoot();
+-         return root.getChild("setblock") != null || root.getChild("minecraft:setblock") != null;
++         // Minecraft 26.4 moved the server command tree into SuggestionBox.
++         // Verify a complete harmless setblock syntax against the exact command context
++         // supplied by the server; restricted or missing commands are rejected locally.
++         var connection = mc.getConnection();
++         var context = connection.getSuggestionsProvider();
++         return connection.commandSuggestions().verifyCommand(
++            "setblock 0 0 0 minecraft:stone keep", context, context
++         ) == SuggestionBox.CommandCheckResult.NO_ISSUES;
+       } catch (RuntimeException ignored) {
+          return false;
+       }

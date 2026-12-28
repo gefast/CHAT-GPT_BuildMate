@@ -66,10 +66,14 @@ jobs:
           bzip2 -dc /tmp/BuildMate-0.4.5.patch.bz2 > /tmp/BuildMate-0.4.5.patch
           echo "a1cd85fe35f5ddaf866df7f2f63ddf14b74c748820e8f5f09f25330e33de85ff  /tmp/BuildMate-0.4.5.patch" | sha256sum --check
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.4.5.patch
+          PATCH_FIX="patches/BuildMate-0.4.5-command-permission-api.patch"
+          test -f "$PATCH_FIX" || { echo "Missing command permission API fix"; exit 1; }
+          patch --directory=project -p1 --forward < "$PATCH_FIX"
           grep -qx 'mod_version=0.4.5' project/gradle.properties
           grep -q 'visibleBuildSet' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
           grep -q 'getSingleplayerServer' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
           grep -q 'sendCommand' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
+          grep -q 'verifyCommand' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
           grep -q 'PartStage' project/src/client/java/ru/buildmate/client/BuildMatePartsScreen.java
           grep -q 'graphics.item' project/src/client/java/ru/buildmate/client/BuildMatePreview.java
           grep -q 'CHAT-GPT_BuildMate' project/src/main/resources/fabric.mod.json
