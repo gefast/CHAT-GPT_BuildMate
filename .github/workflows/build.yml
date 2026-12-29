@@ -128,7 +128,7 @@ jobs:
         run: |
           set -euo pipefail
           PATCH_B64="patches/BuildMate-0.5.3.patch.bz2.b64"
-          cat "${PATCH_B64}.part"* | base64 --decode > /tmp/BuildMate-0.5.3.patch.bz2
+          cat "${PATCH_B64}.part01" "${PATCH_B64}.part02" "${PATCH_B64}.part03" "${PATCH_B64}.part04" "${PATCH_B64}.part05" "${PATCH_B64}.part06" "${PATCH_B64}.part07" "${PATCH_B64}.part08a" "${PATCH_B64}.part08b" "${PATCH_B64}.part08c" "${PATCH_B64}.part08d" "${PATCH_B64}.part08e" "${PATCH_B64}.part08f" | base64 --decode > /tmp/BuildMate-0.5.3.patch.bz2
           bzip2 -t /tmp/BuildMate-0.5.3.patch.bz2
           echo "edef4f2fe6a72b9a71094a8b856114bd2bbded500d3498f5b45c4b4ddce7e4c5  /tmp/BuildMate-0.5.3.patch.bz2" | sha256sum --check
           bzip2 -dc /tmp/BuildMate-0.5.3.patch.bz2 > /tmp/BuildMate-0.5.3.patch
