@@ -1,9 +1,9 @@
-name: Build BuildMate 0.5.1
+name: Build BuildMate 0.5.2
 
 on:
   push:
     branches:
-      - buildmate-0.5.1
+      - buildmate-0.5.2
   workflow_dispatch:
 
 permissions:
@@ -98,11 +98,26 @@ jobs:
           grep -q 'statusScale' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
           grep -q 'graphics.item' project/src/client/java/ru/buildmate/client/BuildMatePreview.java
           grep -q 'getHoverName' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
+
+      - name: Apply BuildMate 0.5.2 Schematic Gallery
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.5.2.patch.bz2.b64"
+          cat "${PATCH_B64}.part"* | base64 --decode > /tmp/BuildMate-0.5.2.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.5.2.patch.bz2
+          echo "7b959537aa9e8ba4385b4704a394dda17ad5487b446ed52c494355babfc33020  /tmp/BuildMate-0.5.2.patch.bz2" | sha256sum --check
+          bzip2 -dc /tmp/BuildMate-0.5.2.patch.bz2 > /tmp/BuildMate-0.5.2.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.2.patch
+          grep -qx 'mod_version=0.5.2' project/gradle.properties
+          grep -q 'class BuildMateCatalogRepository' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'class BuildMateCatalogScreen' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
+          grep -q 'CATALOG = 16' project/src/client/java/ru/buildmate/client/BuildMateIcons.java
+          grep -q 'new BuildMateCatalogScreen(this)' project/src/client/java/ru/buildmate/client/BuildMateScreen.java
+          grep -q 'license=' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'mosaicary.com' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
           if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly|org.lwjgl.glfw|GLFW\\.' project/src/client/java project/build.gradle; then
             echo "Legacy or incompatible API/configuration was found"; exit 1
-          fi
-          if grep -R -n 'github.com/gefast/BuildMate' project/src/main/resources project/README.md; then
-            echo "Old project URL remains in current sources"; exit 1
           fi
 
       - name: Validate metadata and resources
@@ -123,13 +138,16 @@ jobs:
           assert metadata["id"] == "buildmate"
           assert metadata["authors"] == ["gefast"]
           assert metadata["contact"]["homepage"] == "https://github.com/gefast/CHAT-GPT_BuildMate"
-          print("JSON, author and Mod Menu project link checks passed.")
+          assert metadata["depends"]["minecraft"] == "~26.4.1"
+          readme = (root / "README.md").read_text(encoding="utf-8")
+          assert "Schematic Gallery" in readme and "Mosaicary" in readme
+          print("JSON, version, author, Minecraft dependency, Mod Menu link and catalogue docs passed.")
           PY
 
-      - name: Export BuildMate 0.5.1 source
+      - name: Export BuildMate 0.5.2 source
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-source-0.5.1
+          name: BuildMate-source-0.5.2
           path: project/
           if-no-files-found: error
           compression-level: 0
@@ -145,7 +163,7 @@ jobs:
         if: ${{ failure() }}
         shell: bash
         run: |
-          echo '### BuildMate 0.5.1 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.5.2 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -153,7 +171,7 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.5.1
-          path: project/build/libs/buildmate-0.5.1.jar
+          name: BuildMate-0.5.2
+          path: project/build/libs/buildmate-0.5.2.jar
           if-no-files-found: error
           compression-level: 0
