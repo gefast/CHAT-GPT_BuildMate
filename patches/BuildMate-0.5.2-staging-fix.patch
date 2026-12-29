@@ -1,0 +1,81 @@
+--- a/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
++++ b/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+@@ -208,30 +208,36 @@
+       }
+ 
+       Path folder = BuildMateFiles.schematicsFolder();
++      Path stagingFolder = BuildMateFiles.root().resolve("catalog-downloads");
+       Files.createDirectories(folder);
++      Files.createDirectories(stagingFolder);
+       String stem = safeFileName(entry.name()) + "-" + entry.id();
+       Path destination = uniquePath(folder, stem, ".litematic");
+-      Path temporary = folder.resolve("." + destination.getFileName() + ".download.litematic");
++      String safeId = entry.id().replaceAll("[^A-Za-z0-9_-]", "_");
++      Path temporary = Files.createTempFile(stagingFolder, "buildmate-" + safeId + "-", ".litematic.part");
+       Path sidecar = Path.of(destination.toString() + ".buildmate.json");
+-      try (InputStream input = response.body(); OutputStream output = Files.newOutputStream(temporary)) {
+-         byte[] block = new byte[32 * 1024];
+-         long received = 0L;
+-         int read;
+-         while ((read = input.read(block)) != -1) {
+-            received += read;
+-            if (received > MAX_SCHEMATIC_BYTES) throw new IOException("Файл превысил лимит 64 МБ.");
+-            output.write(block, 0, read);
+-            progress.accept(new DownloadProgress(received, expected, false));
+-         }
+-         if (received < 16) throw new IOException("Скачанный файл пустой или повреждён.");
+-      }
++      boolean moved = false;
++      boolean committed = false;
+       try {
+-         BuildMateSchematicReader.readBlueprint(temporary);
+-      } catch (Exception exception) {
+-         throw new IOException("Файл скачан, но BuildMate не смог прочитать его как .litematic: " + messageOf(exception), exception);
+-      }
+-      try {
++         try (InputStream input = response.body(); OutputStream output = Files.newOutputStream(temporary)) {
++            byte[] block = new byte[32 * 1024];
++            long received = 0L;
++            int read;
++            while ((read = input.read(block)) != -1) {
++               received += read;
++               if (received > MAX_SCHEMATIC_BYTES) throw new IOException("Файл превысил лимит 64 МБ.");
++               output.write(block, 0, read);
++               progress.accept(new DownloadProgress(received, expected, false));
++            }
++            if (received < 16) throw new IOException("Скачанный файл пустой или повреждён.");
++         }
++         try {
++            BuildMateSchematicReader.readBlueprint(temporary);
++         } catch (Exception exception) {
++            throw new IOException("Файл скачан, но BuildMate не смог прочитать его как .litematic: " + messageOf(exception), exception);
++         }
+          moveNoReplace(temporary, destination);
++         moved = true;
+          JsonObject metadata = new JsonObject();
+          metadata.addProperty("source", "Mosaicary");
+          metadata.addProperty("sourceId", entry.id());
+@@ -242,13 +248,16 @@
+          metadata.addProperty("downloadedAt", Instant.now().toString());
+          metadata.addProperty("format", "litematica");
+          Files.writeString(sidecar, GSON.toJson(metadata), StandardCharsets.UTF_8);
+-      } catch (Exception exception) {
+-         Files.deleteIfExists(destination);
+-         Files.deleteIfExists(sidecar);
+-         throw exception;
+-      }
+-      progress.accept(new DownloadProgress(expected > 0 ? expected : Files.size(destination), expected, true));
+-      return destination;
++         committed = true;
++         progress.accept(new DownloadProgress(expected > 0 ? expected : Files.size(destination), expected, true));
++         return destination;
++      } finally {
++         Files.deleteIfExists(temporary);
++         if (!committed && moved) {
++            Files.deleteIfExists(destination);
++            Files.deleteIfExists(sidecar);
++         }
++      }
+    }
+ 
+    private static void moveNoReplace(Path source, Path destination) throws IOException {
