@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - buildmate-0.5.4-catalog-quality-audio
+    paths-ignore:
+      - 'BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА_0.5.4.md'
+      - 'BuildMate-context-0.5.4.md'
+      - 'BuildMate-context-0.5.4.txt'
   workflow_dispatch:
 
 permissions:
