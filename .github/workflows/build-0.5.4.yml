@@ -155,7 +155,7 @@ jobs:
           PATCH_B64="patches/BuildMate-0.5.4.patch.gz.b64"
           test -s "$PATCH_B64"
           base64 --decode "$PATCH_B64" > /tmp/BuildMate-0.5.4.patch.gz
-          echo "ff405992d87e0bca5fe150798b4adbd4a2218291d6d05478fda84f0e35fde1ef  /tmp/BuildMate-0.5.4.patch.gz" | sha256sum --check
+          echo "c1786542d620f7463a7d9a2d3d7574a2724e409ed45796c3d1c7389030fe1cb4  /tmp/BuildMate-0.5.4.patch.gz" | sha256sum --check
           gzip -t /tmp/BuildMate-0.5.4.patch.gz
           gzip -dc /tmp/BuildMate-0.5.4.patch.gz > /tmp/BuildMate-0.5.4.patch
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.4.patch
