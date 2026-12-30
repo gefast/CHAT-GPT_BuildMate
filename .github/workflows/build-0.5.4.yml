@@ -180,6 +180,23 @@ jobs:
             echo "BETA must remain a catalogue-only label"; exit 1
           fi
 
+      - name: Apply BuildMate 0.5.4.1 Fabric API compile fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          FIX_B64="patches/BuildMate-0.5.4.1-compile-fix.patch.gz.b64"
+          base64 --decode "$FIX_B64" > /tmp/BuildMate-0.5.4.1-compile-fix.patch.gz
+          echo "5566f0a8df40cacb99058d578aefc39fd058404c3d0f55d9c7d47891b8bd60ba  /tmp/BuildMate-0.5.4.1-compile-fix.patch.gz" | sha256sum --check
+          gzip -t /tmp/BuildMate-0.5.4.1-compile-fix.patch.gz
+          gzip -dc /tmp/BuildMate-0.5.4.1-compile-fix.patch.gz > /tmp/BuildMate-0.5.4.1-compile-fix.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.4.1-compile-fix.patch
+          grep -q 'comparingLong((Path path)' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'Holder<SoundEvent> resolve' project/src/client/java/ru/buildmate/client/BuildMateSoundManager.java
+          grep -q 'NativeImage.read' project/src/client/java/ru/buildmate/client/BuildMateBlockModels.java
+          if grep -q 'getPixelARGB' project/src/client/java/ru/buildmate/client/BuildMateBlockModels.java; then
+            echo "A NeoForge-only sprite pixel method remains"; exit 1
+          fi
+
       - name: Validate metadata and resources
         shell: bash
         run: |
