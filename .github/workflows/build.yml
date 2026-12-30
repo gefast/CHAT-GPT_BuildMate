@@ -133,6 +133,8 @@ jobs:
           echo "edef4f2fe6a72b9a71094a8b856114bd2bbded500d3498f5b45c4b4ddce7e4c5  /tmp/BuildMate-0.5.3.patch.bz2" | sha256sum --check
           bzip2 -dc /tmp/BuildMate-0.5.3.patch.bz2 > /tmp/BuildMate-0.5.3.patch
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.3.patch
+          python3 tools/apply_smooth_scroll.py project
+          grep -q 'scrollTargetPx' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
           grep -qx 'mod_version=0.5.3' project/gradle.properties
           grep -q 'View.LAYERS' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
           grep -q 'selectedLayerCount' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
@@ -193,7 +195,7 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.5.2
+          name: BuildMate-0.5.3
           path: project/build/libs/buildmate-0.5.3.jar
           if-no-files-found: error
           compression-level: 0
