@@ -152,10 +152,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PATCH_B64="patches/BuildMate-0.5.4.patch.gz.b64"
-          test -s "$PATCH_B64"
-          base64 --decode "$PATCH_B64" > /tmp/BuildMate-0.5.4.patch.gz
-          echo "c1786542d620f7463a7d9a2d3d7574a2724e409ed45796c3d1c7389030fe1cb4  /tmp/BuildMate-0.5.4.patch.gz" | sha256sum --check
+          PATCH_PREFIX="patches/BuildMate-0.5.4.rebuilt.part"
+          cat "${PATCH_PREFIX}01" "${PATCH_PREFIX}02" \
+            "${PATCH_PREFIX}03x1" "${PATCH_PREFIX}03x2" \
+            "${PATCH_PREFIX}03x3" "${PATCH_PREFIX}03x4" \
+            "${PATCH_PREFIX}03x5" "${PATCH_PREFIX}03x6" \
+            "${PATCH_PREFIX}03x7" "${PATCH_PREFIX}03x81" \
+            "${PATCH_PREFIX}03x82" "${PATCH_PREFIX}03x83" \
+            "${PATCH_PREFIX}03x84" \
+            "${PATCH_PREFIX}04" "${PATCH_PREFIX}05" "${PATCH_PREFIX}06" \
+            | base64 --decode > /tmp/BuildMate-0.5.4.patch.gz
+          echo "32668aedcd3893da6b46f0efa81ba12b1afed3030e5d59211c6ad282892dd87f  /tmp/BuildMate-0.5.4.patch.gz" | sha256sum --check
           gzip -t /tmp/BuildMate-0.5.4.patch.gz
           gzip -dc /tmp/BuildMate-0.5.4.patch.gz > /tmp/BuildMate-0.5.4.patch
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.4.patch
