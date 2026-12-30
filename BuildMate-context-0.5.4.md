@@ -268,3 +268,20 @@ Current state: source and patch are statically checked; branch and workflow are 
 - Предыдущие runs 52820765478, 52820122476 и 52819873531 тоже стояли в очереди; это очередь runner, не доказательство успеха или ошибки компиляции.
 - Не выдавать JAR 0.5.3 или артефакт без incremental patch за итоговый BuildMate 0.5.4.
 - Текущий локальный source ZIP нужно пересобрать после incremental edits. SHA исходного ZIP, записанный в разделе 1 выше, относится к предыдущей редакции до последних texture cache изменений; после пересборки заменить hash/size/entry count в этом файле и выдать пользователю новую ссылку.
+
+
+## Дополнение 30 декабря 2026 года, 19:17 UTC — потокобезопасная регистрация WebP
+
+- Обнаружена гонка: ImageIO.scanForPlugins() вызывался на одном из трёх worker-потоков, но AtomicBoolean выставлялся до завершения сканирования. Другой поток мог вызвать ImageIO.read() до регистрации WebP SPI.
+- Исправлено методом ensureImageIOPlugins() с double-checked locking на volatile boolean + synchronized (IMAGE_IO_LOCK). Флаг публикуется только после завершения scanForPlugins. Удалён прежний AtomicBoolean.
+- Дополнительный patch: patches/BuildMate-0.5.4.2.patch.gz.b64; SHA-256 gzip ecdecc317a2868a32c93a7042db3e6384c192576d1271ccd83d11dd1c92954e8.
+- Workflow применяет patch 0.5.4.2 после 0.5.4.1 и проверяет наличие ensureImageIOPlugins и IMAGE_IO_LOCK.
+- Incremental patch проверен на tree после 0.5.4.1; cmp изменённого Java-файла против актуального working tree прошёл.
+- Самостоятельный параллельный тест one-time initialization (100 задач, 3 потока) прошёл: scan выполняется ровно один раз, ни один reader не обгоняет инициализацию.
+- Статический validator повторно прошёл: 37 Java files, JSON/locales, catalogue gate, Reden, WebP, textured preview, bounded renderer, sound centre, smooth scroll.
+- Актуальный локальный source ZIP BuildMate-source-0.5.4.zip: SHA-256 f0a28a3fe17c8666d2a2ccfb0e6f1dc8c7d8fb5b2989329b6e40cab439eeab21, size 171166 bytes, 54 entries, 37 Java, 3 JSON, 2 Python, zip integrity passed.
+- CI workflow обновлён, чтобы context-only commits не запускали новую Gradle сборку (paths-ignore для context files).
+- Новый workflow commit с incremental patch 0.5.4.2: f01068cd1fa1d9be48427b3cc63a97e6ccc5b025.
+- Дополнительный workflow commit с paths-ignore: c412ef4f50c76052fc39936c26fe3e471b6c5ba9.
+- Новый Actions run после включения thread-safe WebP init ожидается на head c412ef4f50c76052fc39936c26fe3e471b6c5ba9; проверить его ID/status отдельно. Старые runs 52821665368 и 52821640666 оставались queued.
+- PR №6 остаётся draft, main не изменяется. Пока не скачан JAR из успешного run, не утверждать, что Gradle compilation прошла.
