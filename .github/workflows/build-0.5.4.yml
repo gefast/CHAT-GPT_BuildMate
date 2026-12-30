@@ -1,0 +1,223 @@
+name: Build BuildMate 0.5.4
+
+on:
+  push:
+    branches:
+      - buildmate-0.5.4-catalog-quality-audio
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle 9.9.0
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.0'
+
+      - name: Verify and extract the 0.4.3 base source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="BuildMate-source-0.4.3-hud-aim-selection.zip"
+          test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
+          echo "64146f0ccbc359dd8d55b67a29278278d64d13bd34348d6cc06d1ac9eb6d4b12  $ARCHIVE" | sha256sum --check
+          cat tools/apply_patch_0_4_4.py.gz.part* | base64 --decode > /tmp/apply_patch_0_4_4.py.gz
+          gzip -t /tmp/apply_patch_0_4_4.py.gz
+          gzip -dc /tmp/apply_patch_0_4_4.py.gz > /tmp/apply_patch_0_4_4.py
+          echo "baf1d6d75268092de450a9127c13a486cbce82a3e7b9be6accb82c2f841c85b0  /tmp/apply_patch_0_4_4.py" | sha256sum --check
+          mkdir project
+          unzip -q "$ARCHIVE" -d project
+
+      - name: Apply the reviewed 0.4.4 source patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 /tmp/apply_patch_0_4_4.py project
+          grep -qx 'mod_version=0.4.4' project/gradle.properties
+          grep -q 'hologramRenderDistance' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'showHologramBounds' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'continuousPlacement' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'overlayVertexLimit' project/src/client/java/ru/buildmate/client/BuildMateWorldRenderer.java
+          grep -q 'clickedIsCorrectSchematicBlock' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
+          if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly' project/src/client/java project/build.gradle; then
+            echo "Legacy or incompatible API/configuration was found"; exit 1
+          fi
+
+      - name: Apply the 0.4.5 feature patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.4.5.patch.bz2.b64"
+          cat "${PATCH_B64}.part"* | base64 --decode > /tmp/BuildMate-0.4.5.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.4.5.patch.bz2
+          bzip2 -dc /tmp/BuildMate-0.4.5.patch.bz2 > /tmp/BuildMate-0.4.5.patch
+          echo "a1cd85fe35f5ddaf866df7f2f63ddf14b74c748820e8f5f09f25330e33de85ff  /tmp/BuildMate-0.4.5.patch" | sha256sum --check
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.4.5.patch
+          PATCH_FIX="patches/BuildMate-0.4.5-command-permission-api.patch"
+          test -f "$PATCH_FIX" || { echo "Missing command permission API fix"; exit 1; }
+          patch --directory=project -p1 --forward < "$PATCH_FIX"
+          grep -qx 'mod_version=0.4.5' project/gradle.properties
+          grep -q 'verifyCommand' project/src/client/java/ru/buildmate/client/BuildMateCreativeBuilder.java
+          grep -q 'PartStage' project/src/client/java/ru/buildmate/client/BuildMatePartsScreen.java
+          grep -q 'graphics.item' project/src/client/java/ru/buildmate/client/BuildMatePreview.java
+
+      - name: Apply BuildMate 0.5.1 changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.5.1.patch.bz2.b64"
+          cat "${PATCH_B64}.part"* | base64 --decode > /tmp/BuildMate-0.5.1.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.5.1.patch.bz2
+          bzip2 -dc /tmp/BuildMate-0.5.1.patch.bz2 > /tmp/BuildMate-0.5.1.patch
+          echo "501a6f9f41289c07d5560fb72537b7f49bcf610ac6027232e653de2b935e4719  /tmp/BuildMate-0.5.1.patch" | sha256sum --check
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.1.patch
+          test -f patches/BuildMate-0.5.1-compile-fix.patch
+          patch --directory=project -p1 --forward < patches/BuildMate-0.5.1-compile-fix.patch
+          grep -qx 'mod_version=0.5.1' project/gradle.properties
+          if grep -R -nF '\\n}' project/src/client/java; then
+            echo "A literal newline escape remains in Java source"; exit 1
+          fi
+          grep -q 'readLegacyMceditBlueprint' project/src/client/java/ru/buildmate/client/BuildMateSchematicReader.java
+          grep -q 'endsWith(".schematic")' project/src/client/java/ru/buildmate/client/BuildMateFiles.java
+          grep -q 'progressSnapshot' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
+          grep -q 'placementIntervalTicks' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'BuildMateSorter.register' project/src/client/java/ru/buildmate/client/BuildMateClient.java
+          grep -q 'statusScale' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'graphics.item' project/src/client/java/ru/buildmate/client/BuildMatePreview.java
+          grep -q 'getHoverName' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
+
+      - name: Apply BuildMate 0.5.3 Schematic Gallery
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.5.2.patch.bz2.b64"
+          cat "${PATCH_B64}.part"* | base64 --decode > /tmp/BuildMate-0.5.2.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.5.2.patch.bz2
+          echo "7b959537aa9e8ba4385b4704a394dda17ad5487b446ed52c494355babfc33020  /tmp/BuildMate-0.5.2.patch.bz2" | sha256sum --check
+          bzip2 -dc /tmp/BuildMate-0.5.2.patch.bz2 > /tmp/BuildMate-0.5.2.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.2.patch
+          test -f patches/BuildMate-0.5.2-staging-fix.patch
+          patch --directory=project -p1 --forward < patches/BuildMate-0.5.2-staging-fix.patch
+          grep -qx 'mod_version=0.5.2' project/gradle.properties
+          grep -q 'class BuildMateCatalogRepository' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'class BuildMateCatalogScreen' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
+          grep -q 'CATALOG = 16' project/src/client/java/ru/buildmate/client/BuildMateIcons.java
+          grep -q 'new BuildMateCatalogScreen(this)' project/src/client/java/ru/buildmate/client/BuildMateScreen.java
+          grep -q 'license=' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'mosaicary.com' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'catalog-downloads' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly|org.lwjgl.glfw|GLFW\\.' project/src/client/java project/build.gradle; then
+            echo "Legacy or incompatible API/configuration was found"; exit 1
+          fi
+
+      - name: Apply BuildMate 0.5.3 gallery fixes, audio and layer materials
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.5.3.patch.bz2.b64"
+          cat "${PATCH_B64}.part01" "${PATCH_B64}.part02" "${PATCH_B64}.part03" "${PATCH_B64}.part04" "${PATCH_B64}.part05" "${PATCH_B64}.part06" "${PATCH_B64}.part07" "${PATCH_B64}.part08a" "${PATCH_B64}.part08b" "${PATCH_B64}.part08c" "${PATCH_B64}.part08d" "${PATCH_B64}.part08e" "${PATCH_B64}.part08f" "${PATCH_B64}.part08g" | base64 --decode > /tmp/BuildMate-0.5.3.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.5.3.patch.bz2
+          echo "edef4f2fe6a72b9a71094a8b856114bd2bbded500d3498f5b45c4b4ddce7e4c5  /tmp/BuildMate-0.5.3.patch.bz2" | sha256sum --check
+          bzip2 -dc /tmp/BuildMate-0.5.3.patch.bz2 > /tmp/BuildMate-0.5.3.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.3.patch
+          python3 tools/apply_smooth_scroll.py project
+          grep -q 'scrollTargetPx' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
+          grep -qx 'mod_version=0.5.3' project/gradle.properties
+          grep -q 'View.LAYERS' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
+          grep -q 'selectedLayerCount' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
+          grep -q 'modSoundsEnabled' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'MCS Blueprints' project/README.md
+          grep -q 'BETA' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
+          grep -q 'catalog-downloads' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'catalog-preview-staging' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+
+      - name: Apply BuildMate 0.5.4 catalogue, sound and preview improvements
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.5.4.patch.gz.b64"
+          test -s "$PATCH_B64"
+          base64 --decode "$PATCH_B64" > /tmp/BuildMate-0.5.4.patch.gz
+          echo "ff405992d87e0bca5fe150798b4adbd4a2218291d6d05478fda84f0e35fde1ef  /tmp/BuildMate-0.5.4.patch.gz" | sha256sum --check
+          gzip -t /tmp/BuildMate-0.5.4.patch.gz
+          gzip -dc /tmp/BuildMate-0.5.4.patch.gz > /tmp/BuildMate-0.5.4.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.4.patch
+          grep -qx 'mod_version=0.5.4' project/gradle.properties
+          grep -q 'ImageIO.scanForPlugins' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'FRAME_COUNT = 12' project/src/client/java/ru/buildmate/client/BuildMateGalleryPreviewRenderer.java
+          grep -q 'class BuildMateSoundsScreen' project/src/client/java/ru/buildmate/client/BuildMateSoundsScreen.java
+          grep -q 'modSoundsEnabled = false' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'class BuildMateWebCatalogsScreen' project/src/client/java/ru/buildmate/client/BuildMateWebCatalogsScreen.java
+          python3 project/tools/validate_buildmate.py project
+          if grep -q '"name": "BuildMate 0.5.4 BETA"' project/src/main/resources/fabric.mod.json; then
+            echo "BETA must remain a catalogue-only label"; exit 1
+          fi
+
+      - name: Validate metadata and resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("project")
+          for path in [
+              root / "src/main/resources/fabric.mod.json",
+              root / "src/main/resources/assets/buildmate/lang/ru_ru.json",
+              root / "src/main/resources/assets/buildmate/lang/en_us.json",
+          ]:
+              json.loads(path.read_text(encoding="utf-8"))
+          metadata = json.loads((root / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8"))
+          assert metadata["id"] == "buildmate"
+          assert metadata["authors"] == ["gefast"]
+          assert metadata["contact"]["homepage"] == "https://github.com/gefast/CHAT-GPT_BuildMate"
+          assert metadata["depends"]["minecraft"] == "~26.4.1"
+          readme = (root / "README.md").read_text(encoding="utf-8")
+          assert "Schematic Gallery" in readme and "Mosaicary" in readme
+          print("JSON, version, author, Minecraft dependency, Mod Menu link and catalogue docs passed.")
+          PY
+
+      - name: Export BuildMate 0.5.3 source
+        uses: actions/upload-artifact@v7
+        with:
+          name: BuildMate-source-0.5.4
+          path: project/
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Build the mod
+        working-directory: project
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle clean build --no-daemon --no-configuration-cache 2>&1 | tee build.log
+
+      - name: Show build errors on the run page
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          echo '### BuildMate 0.5.4 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the mod JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: BuildMate-0.5.4
+          path: project/build/libs/buildmate-0.5.4.jar
+          if-no-files-found: error
+          compression-level: 0
