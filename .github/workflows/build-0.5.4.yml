@@ -168,6 +168,14 @@ jobs:
           gzip -dc /tmp/BuildMate-0.5.4.1.patch.gz > /tmp/BuildMate-0.5.4.1.patch
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.4.1.patch
           grep -q 'java.util.Arrays.equals(pixels, other.pixels)' project/src/client/java/ru/buildmate/client/BuildMateGalleryPreviewRenderer.java
+          PATCH_B64="patches/BuildMate-0.5.4.2.patch.gz.b64"
+          base64 --decode "$PATCH_B64" > /tmp/BuildMate-0.5.4.2.patch.gz
+          echo "ecdecc317a2868a32c93a7042db3e6384c192576d1271ccd83d11dd1c92954e8  /tmp/BuildMate-0.5.4.2.patch.gz" | sha256sum --check
+          gzip -t /tmp/BuildMate-0.5.4.2.patch.gz
+          gzip -dc /tmp/BuildMate-0.5.4.2.patch.gz > /tmp/BuildMate-0.5.4.2.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.4.2.patch
+          grep -q 'ensureImageIOPlugins' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'IMAGE_IO_LOCK' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
           python3 project/tools/validate_buildmate.py project
           if grep -q '"name": "BuildMate 0.5.4 BETA"' project/src/main/resources/fabric.mod.json; then
             echo "BETA must remain a catalogue-only label"; exit 1
