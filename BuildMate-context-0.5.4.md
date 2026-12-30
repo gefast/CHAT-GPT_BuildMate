@@ -285,3 +285,22 @@ Current state: source and patch are statically checked; branch and workflow are 
 - Дополнительный workflow commit с paths-ignore: c412ef4f50c76052fc39936c26fe3e471b6c5ba9.
 - Новый Actions run после включения thread-safe WebP init ожидается на head c412ef4f50c76052fc39936c26fe3e471b6c5ba9; проверить его ID/status отдельно. Старые runs 52821665368 и 52821640666 оставались queued.
 - PR №6 остаётся draft, main не изменяется. Пока не скачан JAR из успешного run, не утверждать, что Gradle compilation прошла.
+
+
+## Финальная редакция контекста — 30 декабря 2026 года, 19:18 UTC
+
+Текущий локальный архив исходников после patch 0.5.4.2:
+- Файл: BuildMate-source-0.5.4.zip
+- SHA-256: f0a28a3fe17c8666d2a2ccfb0e6f1dc8c7d8fb5b2989329b6e40cab439eeab21
+- Размер: 171166 байт; 54 записей; 37 Java, 3 JSON, 2 Python; zip integrity passed.
+- Этот hash заменяет более ранний hash исходного ZIP, указанный выше до второго incremental patch.
+
+Patch 0.5.4.2 устраняет race condition при первой ImageIO WebP plugin registration: три IO worker threads теперь используют double-checked locking, публикация IMAGE_IO_SCANNED происходит только после окончания scanForPlugins. Проверен отдельным parallel self-test: 100 вызовов / 3 потока / одна инициализация. TextureKey content-equality/hash self-test тоже прошёл.
+
+Последняя статическая проверка tools/validate_buildmate.py прошла все 37 Java-файлов и JSON/locales.
+
+Последний Actions run: #52821805529, статус queued, runner не назначен. URL: https://github.com/gefast/CHAT-GPT_BuildMate/actions/runs/52821805529. Head commit workflow: c412ef4f50c76052fc39936c26fe3e471b6c5ba9. Более ранние runs 52821665368, 52821640666, 52820997043, 52820972127 и остальные тоже queued. Не считать compilation successful.
+
+Workflow теперь игнорирует обновления трёх context files через paths-ignore; последующие изменения только этих документов не должны создавать новый gradle run.
+
+Текущая ветка к моменту этого контекстного коммита: buildmate-0.5.4-catalog-quality-audio. PR #6 остаётся draft, base buildmate-0.5.3, main не меняется.
