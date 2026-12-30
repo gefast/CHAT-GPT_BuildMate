@@ -331,3 +331,30 @@ Workflow теперь игнорирует обновления трёх context
 - Новый run #52833647402: https://github.com/gefast/CHAT-GPT_BuildMate/actions/runs/52833647402; job 163549414155; head SHA 8903938fce4ed6e130aa42d6bbd91c6995ba4d38. Статус при записи: in_progress; Java 25 setup прошёл, Gradle 9.9.0 setup выполняется, сборочные/patch шаги ещё не начались. Не выдавать JAR до success.
 - Source ZIP BuildMate-source-0.5.4.zip: 171,166 bytes; SHA-256 f0a28a3fe17c8666d2a2ccfb0e6f1dc8c7d8fb5b2989329b6e40cab439eeab21; 54 entries, 37 Java, 3 JSON, 2 Python, integrity passed.
 - PR #6 оставлен draft, base buildmate-0.5.3; main не изменён.
+
+## ФИНАЛЬНЫЙ РЕЗУЛЬТАТ СБОРКИ 0.5.4 — 30 декабря 2026, 20:43 UTC
+
+### Исправленные ошибки компиляции
+Пользователь прислал полный вывод Gradle run #52833647402 с пятью ошибками. Исправлены:
+1. BuildMateCatalogRepository.java:737: явная типизация comparator через (Path path) ->.
+2–3. BuildMateSoundManager.java: resolve возвращает Holder<SoundEvent>, найденные события оборачиваются через Holder.direct, fallback SoundEvents.UI_BUTTON_CLICK оставлен как holder; аргументы SimpleSoundInstance.forUI передаются как pitch, volume.
+4–5. BuildMateBlockModels.java: вместо NeoForge-only TextureAtlasSprite.getPixelARGB читается ресурсная PNG-текстура из активного ResourceManager через NativeImage.read(...).getPixel(...). Учитываются vanilla/mod/resource-pack текстуры; sample cache ограничен 256 элементами. Static validator теперь отсекает возврат NeoForge-only API.
+Отдельный incremental patch patches/BuildMate-0.5.4.1-compile-fix.patch.gz.b64 проверяется workflow по SHA/gzip. Его gzip SHA-256: 5566f0a8df40cacb99058d578aefc39fd058404c3d0f55d9c7d47891b8bd60ba. Полная последовательность патчей локально воспроизведена; итоговая структура файлов совпала побайтно.
+
+### Успешный CI
+- Workflow commit: d4f112c912cdbb1aa87cce603f2852385811115f.
+- Patch commit: 52e323afc806b9fc517fb2b14a933308bcfd620a.
+- GitHub Actions run #52836081279, job 163557646099: https://github.com/gefast/CHAT-GPT_BuildMate/actions/runs/52836081279 — success.
+- Apply BuildMate 0.5.4.1 Fabric API compile fixes, Validate metadata and resources, Build the mod, Upload the mod JAR завершились success.
+- PR #6 остаётся open + draft, base buildmate-0.5.3; merge не выполнялся, main не менялся.
+
+### Артефакты успешного CI run
+- JAR artifact ID 18275093458, GitHub artifact ZIP BuildMate-0.5.4, 5,420,394 байта, SHA-256 e5c709d9faeeac5926114798d3f224207ab6ac8112fc92a0f0394d25b6b20dd5; ZIP integrity test passed.
+- Извлечённый buildmate-0.5.4.jar: 5,420,242 байта, SHA-256 27667f87e9e442f27c9e8ea81a1ac83dc057c550b2e8bc3057d6a50eda393815; unzip -t passed.
+- JAR inventory: 115 entries, 100 class files; присутствуют BuildMateBlockModels, BuildMateSoundManager, BuildMateCatalogRepository, BuildMateGalleryPreviewRenderer, BuildMateSoundsScreen, BuildMateWebCatalogsScreen.
+- fabric.mod.json подтверждён: id buildmate, version 0.5.4, author gefast; dependencies Minecraft ~26.4.1, Loader >=0.20.1, Fabric API >=0.170.1, Java >=25.
+- В JAR включены webp-imageio-0.11.0.jar и kotlin-stdlib-2.4.0.jar.
+- Source artifact ID 18276795752, ZIP BuildMate-source-0.5.4, 595,361 байт, SHA-256 1b23149e9c851c0ff3ee7562913a6858885c44cec25900572f39e352cae17719; ZIP integrity test passed.
+
+### Проверка и ограничения
+Gradle/Java 25 компиляция и создание JAR подтверждены GitHub Actions; ZIP/JAR целостность, metadata и наличие классов проверены локально. Полноценный запуск Minecraft и ручной runtime-тест экранов/звуков/превью не проводился. Для установки требуются Minecraft 26.4.1, Fabric Loader 0.20.1+, Fabric API 0.170.1+ и Java 25. Не заявлять, что in-game runtime уже протестирован.
