@@ -21,7 +21,7 @@ Minecraft: 26.4.1 · Fabric · Java 25+
 - PR №6 должен быть draft из buildmate-0.5.4-catalog-quality-audio в buildmate-0.5.3. Не сливать PR и не менять main.
 - CI workflow: .github/workflows/build-0.5.4.yml.
 - Ветка содержит проверяемый transition patch: patches/BuildMate-0.5.4.patch.gz.b64.
-- SHA-256 gzip-патча: ff405992d87e0bca5fe150798b4adbd4a2218291d6d05478fda84f0e35fde1ef.
+- SHA-256 gzip-патча: c1786542d620f7463a7d9a2d3d7574a2724e409ed45796c3d1c7389030fe1cb4.
 - SHA-256 исходного ZIP BuildMate-source-0.5.4.zip: f61bc1034ef3a720270b0799788f556db2f6c79353ea5c0aac1e1d1c08bde519.
 - ZIP содержит 54 записи, 37 Java-файлов и 3 JSON-файла. zipfile.testzip() прошёл.
 - 0.5.4 patch был применён к чистым исходникам 0.5.3 с уже применённой плавной прокруткой. После патча дерево файлов совпало с рабочим деревом 0.5.4 (diff -qr не обнаружил различий).
@@ -205,7 +205,7 @@ Local static checks performed on 0.5.4:
 - JSON metadata/ru_ru/en_us parsed.
 - Checks verify WebP plugin, 12 frame renderer, texture sampling, preview strict gate, Reden source, sound settings, smooth scroll, BETA-only catalog.
 - Patch applied to a clean 0.5.3 source tree with smooth scroll and compared byte-for-byte; diff -qr no output.
-- Patch gzip SHA: ff405992d87e0bca5fe150798b4adbd4a2218291d6d05478fda84f0e35fde1ef.
+- Patch gzip SHA: c1786542d620f7463a7d9a2d3d7574a2724e409ed45796c3d1c7389030fe1cb4.
 - Source zip SHA: f61bc1034ef3a720270b0799788f556db2f6c79353ea5c0aac1e1d1c08bde519.
 - Source zip has 54 entries and passed testzip.
 - Full Gradle compile not performed locally: only JDK 21, no Gradle executable; project needs Java 25. GitHub Actions must prove compile.
@@ -304,3 +304,13 @@ Patch 0.5.4.2 устраняет race condition при первой ImageIO WebP
 Workflow теперь игнорирует обновления трёх context files через paths-ignore; последующие изменения только этих документов не должны создавать новый gradle run.
 
 Текущая ветка к моменту этого контекстного коммита: buildmate-0.5.4-catalog-quality-audio. PR #6 остаётся draft, base buildmate-0.5.3, main не меняется.
+
+
+## Исправление CI после Run #52821805529
+
+- По логу GitHub Actions run 52821805529/job 163509167388 подтверждено: все шаги восстановления исходной версии 0.4.3–0.5.3 прошли, а шаг Apply BuildMate 0.5.4 остановился на проверке SHA-256 основного архива патча. До gzip -t, применения патча и Gradle build дело не дошло.
+- Причина: неверная ожидаемая SHA-256, записанная в моём workflow. Сам файл в репозитории прочитан, base64 декодирован, SHA-256 вычислена повторно из содержимого файла.
+- Фактическая SHA-256 файла patches/BuildMate-0.5.4.patch.gz.b64 после base64 decode: c1786542d620f7463a7d9a2d3d7574a2724e409ed45796c3d1c7389030fe1cb4. Workflow исправлен именно на это значение коммитом 069bce124195259a2084e68a016abd9053e6f7d9.
+- Контрольные суммы incremental patch 0.5.4.1 и 0.5.4.2 перепроверены непосредственно из GitHub: обе совпадают с workflow.
+- Новый CI run #52828718714: https://github.com/gefast/CHAT-GPT_BuildMate/actions/runs/52828718714; job 163532666574; head commit 069bce124195259a2084e68a016abd9053e6f7d9. Статус при записи контекста: in_progress. Java 25 setup прошёл; Gradle setup выполняется; остальные шаги ожидают. Не утверждать compile success, пока run не завершится.
+- PR #6 остаётся draft; main не изменён.
