@@ -250,3 +250,21 @@ IMPORTANT: successful CI proves compile/package and static script only. It does 
 ---
 
 Current state: source and patch are statically checked; branch and workflow are created; CI may still be pending. No claim of successful Java25 build or Minecraft runtime until verified.
+
+
+## Дополнение от 30 декабря 2026 года, 19:12 UTC — texture cache deduplication
+
+- Дополнительный патч: `patches/BuildMate-0.5.4.1.patch.gz.b64`.
+- SHA-256 gzip: `32fd614d8f07a3e6519cfb7faaa958cde9868df54aac859739a683daad8bcb77`.
+- Workflow `.github/workflows/build-0.5.4.yml` теперь применяет этот patch после основного 0.5.4 и повторно запускает static validator.
+- `TextureKey` в `BuildMateGalleryPreviewRenderer.java` теперь реализует `equals/hashCode` с `Arrays.equals/hashCode` для содержимого sampled texture pixels, tint, shade и direction. До этого record сравнивал массив пикселей по ссылке, мог сохранять одинаковые texture tile samples как разные cache entries и расходовать лишнюю память.
+- Уточнён комментарий о frame size 288×96 и комментарий о 16 результатах × 3 providers для 48-card page.
+- Локальная проверка incremental patch: применён к дереву после основного 0.5.4 patch, затем проверены `cmp` двух изменённых Java-файлов против текущего working tree; оба совпали.
+- `tools/validate_buildmate.py` повторно прошёл после этих изменений.
+- Git commit, добавивший incremental patch: `27a4d3f8a6e207d7fad55464c263723b9b992c62`.
+- Git commit, обновивший 0.5.4 workflow: `b97be7e9b2998f13c641e2e1771597b0263dcd12`.
+- Актуальный PR №6 остаётся draft: https://github.com/gefast/CHAT-GPT_BuildMate/pull/6.
+- Актуальный Actions run после включения incremental patch: №52820789397, состояние `queued`: https://github.com/gefast/CHAT-GPT_BuildMate/actions/runs/52820789397.
+- Предыдущие runs 52820765478, 52820122476 и 52819873531 тоже стояли в очереди; это очередь runner, не доказательство успеха или ошибки компиляции.
+- Не выдавать JAR 0.5.3 или артефакт без incremental patch за итоговый BuildMate 0.5.4.
+- Текущий локальный source ZIP нужно пересобрать после incremental edits. SHA исходного ZIP, записанный в разделе 1 выше, относится к предыдущей редакции до последних texture cache изменений; после пересборки заменить hash/size/entry count в этом файле и выдать пользователю новую ссылку.
