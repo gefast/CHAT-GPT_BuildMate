@@ -1,0 +1,252 @@
+# BuildMate — полный контекст для продолжения разработки
+
+Дата: 30 декабря 2026 года
+Текущая версия: 0.5.4
+Автор мода: gefast
+Язык общения: русский
+Minecraft: 26.4.1 · Fabric · Java 25+
+
+ВАЖНО: этот документ предназначен для передачи проекта в другой чат без потери истории. Прочитать полностью перед изменениями. Не начинать проект заново, не просить пользователя повторять требования, не трогать main без прямого указания. Пользователь не программист: давать понятные инструкции на русском. Не выдавать компиляцию за проверку в Minecraft.
+
+---
+
+## 1. Репозиторий и ветки
+
+Репозиторий: https://github.com/gefast/CHAT-GPT_BuildMate
+
+- main не менялась.
+- Последняя исходная версия пользователя: BuildMate 0.5.2.
+- 0.5.3: ветка buildmate-0.5.3, PR №5: https://github.com/gefast/CHAT-GPT_BuildMate/pull/5.
+- 0.5.4: ветка buildmate-0.5.4-catalog-quality-audio.
+- PR №6 должен быть draft из buildmate-0.5.4-catalog-quality-audio в buildmate-0.5.3. Не сливать PR и не менять main.
+- CI workflow: .github/workflows/build-0.5.4.yml.
+- Ветка содержит проверяемый transition patch: patches/BuildMate-0.5.4.patch.gz.b64.
+- SHA-256 gzip-патча: ff405992d87e0bca5fe150798b4adbd4a2218291d6d05478fda84f0e35fde1ef.
+- SHA-256 исходного ZIP BuildMate-source-0.5.4.zip: f61bc1034ef3a720270b0799788f556db2f6c79353ea5c0aac1e1d1c08bde519.
+- ZIP содержит 54 записи, 37 Java-файлов и 3 JSON-файла. zipfile.testzip() прошёл.
+- 0.5.4 patch был применён к чистым исходникам 0.5.3 с уже применённой плавной прокруткой. После патча дерево файлов совпало с рабочим деревом 0.5.4 (diff -qr не обнаружил различий).
+- Перед новыми коммитами сверить актуальный head SHA ветки и Actions run, не полагаться на предыдущие предположения.
+
+Исторические контексты 0.3–0.4.4:
+- BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА (1).txt
+- BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА (2).md
+Они находятся в main. Это исторические записи; для 0.5.4 этот файл имеет приоритет.
+
+## 2. Требования пользователя к 0.5.4
+
+Пользователь не хочет публичный релиз и делает мод для себя. Основные претензии к 0.5.3:
+- Файл контекста не был предоставлен отдельной загрузкой.
+- В каталоге слишком мало схем.
+- Обложек почти нет, а карточки отображались и без изображения.
+- Старое 3D-превью было непонятным и малоинформативным, напоминало разрозненные иконки предметов.
+- Звук нажатия звучал странно.
+- Звук должен быть выключен по умолчанию, иметь регулируемую громкость и отдельный экран настроек с каталогом вариантов.
+- BETA относится только к каталогу; само название мода должно оставаться BuildMate.
+
+Требования:
+1. В каталоге не должно быть карточек, пока нет работающего декодированного изображения ИЛИ полноценного 3D-превью схемы.
+2. Обложки должны действительно декодироваться. MCS Blueprints использует WebP, обычный NativeImage Minecraft не декодирует WebP.
+3. Если обложки нет или она недекодируема, скачать схему в staging, распарсить, сформировать миниатюру по фактической геометрии и текстурам блоков, зарегистрировать все кадры и только после этого добавлять карточку.
+4. 3D-превью должно напоминать маленькую голограмму, а не ряд предметных иконок. При наведении плавно крутится.
+5. Количество доступных схем должно быть больше: объединённый поиск из независимых источников и расширенные категории.
+6. Звуки интерфейса выключены по умолчанию. Пользователь может включать звук, менять громкость и выбирать звук из понятного каталога на экране «Настройки → Звуки».
+7. В звуковом экране нужны прослушивание выбранного звука, предпросмотр успеха и ошибки.
+8. Не менять глобальную громкость Minecraft; переключатель влияет только на BuildMate.
+9. Надпись BETA показывается только в каталоге. В metadata, главном меню и названии мода её быть не должно.
+10. Сохранить старые функции 0.5.3: голограмма, управление размещением, HUD, материалы/слои/шалкеры, профили, сортировка, редакторы.
+11. Сохранять оптимизацию для слабого ноутбука: лимиты на запросы, размер картинок/схем, число блоков превью, поток рендера, кэш.
+12. Сохранять новый контекст после каждого большого изменения, давать отдельную ссылку/файл для скачивания.
+
+## 3. Техническая платформа
+
+- Minecraft 26.4.1.
+- Java 25+.
+- Fabric Loader 0.20.1+.
+- Fabric API 0.170.1+26.4.1.
+- Gradle 9.9.0.
+- Loom 1.20-SNAPSHOT.
+- Клиентский Fabric-мод.
+- Mod Menu — дополнительная интеграция для настроек, не обязательная жёсткая зависимость.
+- Автор: gefast; mod id: buildmate.
+- Папка схем: <gameDir>/schematics.
+- Не использовать удалённые старые GUI API (TextFieldWidget/displayClientMessage) и GLFW API, отсутствующие в новом Minecraft target.
+
+## 4. Источники галереи
+
+Источники внутри 0.5.4:
+1. Mosaicary — публичный каталог схем. API: https://mosaicary.com/api/builds
+2. MCS Blueprints — каталог средневековых/фэнтезийных построек. API root: https://www.mcschematic.top/api/v1; поиск /blueprints; версии/обложки по /blueprints/{id}/versions/{version}/images/0?size=card.
+3. RedenMC — публичный каталог LitematicaShare. Search: https://redenmc.com/api/mc-services/litematica/search?q={query}&limit={limit}&offset={offset}. Fixed share download: https://redenmc.com/api/mc-services/yisibite/{key}/download/{attachmentIndex}.
+4. Vanilla structures: https://mc-api.bisai.dev/v1/structures
+
+Для Reden показывать только опубликованные LitematicaShare. LitematicaGen требует пользовательские X/Y/Z размеры и не является одним готовым blueprint; не подменять им постройку в галерее.
+
+Текущая выдача объединяет Mosaicary, MCS и Reden (при недоступности одного источника остальные продолжают работать). Ванильные шаблоны отдельны. Категории расширены: medieval homes, taverns, villages, castles, forts, ruins, ancient temples, fantasy, Asian/East Asian, Nordic, cities, harbors, farms, vehicles, redstone, decorative.
+
+Внешние каталоги вынесены в отдельный экран со ссылками для открытия в браузере:
+- Shulkr
+- MC-Schematics
+- CrabMatica
+- MineSchematic
+- MinecraftMaps
+
+Они не скрейпятся автоматически. Для некоторых из этих сайтов обнаружены запреты на scraping/crawling/overload/mass downloads; открытие официальной страницы внешним браузером не означает интеграцию их базы в мод. Личное использование не отменяет условия сайта или права автора.
+
+Лицензии:
+- Mosaicary отбирает открытые лицензии и сохраняет attribution.
+- Для MCS/Reden сохранять и отображать условия автора, как вернул источник; неизвестные условия нельзя переименовывать в CC0.
+- Не обещать, что источники всегда доступны или что каталог содержит «весь интернет».
+
+## 5. Форматы и скачивание
+
+Поддерживаемые парсеры:
+- .litematic — Litematica.
+- .schem — Sponge/WorldEdit.
+- .schematic — classic MCEdit Alpha NBT; некоторые старые numeric IDs и tile entities не конвертируются в современные block states без потерь.
+- .nbt — только поддерживаемые структурные layouts, определяемые parser.
+
+Не объявлять полноценной поддержку Axiom .bp и Bedrock .mcstructure без отдельного парсера.
+- Скачивание — в staging, max 64 MiB.
+- Предпросмотр исходного файла ограничен примерно 20 MiB.
+- Файл сохраняет исходное/целевое расширение до проверки.
+- После скачивания существующий BuildMateSchematicReader должен подтвердить, что файл реально читается.
+- Только затем файл переносится в schematics.
+- Sidecar содержит source, author, creator/licence terms, source link.
+- Частичные или повреждённые файлы в библиотеку не попадают.
+- Для Reden используется fixed attachment URL; скачанная схема проходит тот же parser validation.
+- Не заявлять, что все .nbt variants автоматически читаются.
+
+## 6. Обложки и строгий фильтр карточек
+
+Главное правило 0.5.4: **каталог не показывает карточку, пока не готов хотя бы один настоящий визуальный способ просмотра.**
+
+Порядок:
+1. Сначала попытаться скачать оригинальную обложку в рамках разрешённого host/provider.
+2. Ограничить скачивание картинки (~3 MiB), таймаут, размер после decode (max side 4096, max 8MP, normalization width 640).
+3. Использовать ImageIO WebP plugin для MCS WebP; декодировать image и normalize to PNG.
+4. Отклонить blank/transparent/placeholder images. Визуальная проверка использует выборку 64 точек; нужен видимый пиксельный сигнал/несколько цветов.
+5. Если картинка не прошла, скачать реальную схему в catalog-preview-staging (max 20 MiB), распарсить облегчённым BuildMateSchematicReader.readBlueprintForPreview.
+6. Сгенерировать 12 кадров текстурированного изометрического 3D-превью.
+7. Зарегистрировать все 12 кадров; только при успехе карточка добавляется в entries.
+8. Если не вышло ни изображения, ни 3D, candidate скрывается. Никаких placeholder entries или случайных картинок.
+9. Кэш ограничен: page cache max 96 / 10 min; preview metadata cache ~12 items; normalized disk cache limit ~48 MiB/~95 images; cleanup old items.
+
+3D preview:
+- Новый BuildMateGalleryPreviewRenderer.java.
+- 12 frames, 288×96 pixels each.
+- Pre-render once, then hover selects frame every 55 ms (~18 FPS).
+- Geometry uses baked Minecraft block models via BuildMateBlockModels, with actual Minecraft texture atlas pixel samples.
+- Each face uses 8×8 sample from TextureAtlasSprite.getPixelARGB(0,x,y); actual texture pattern mapped onto two projected triangles.
+- Directional shading, occlusion of internal cube faces, alpha/hologram glow, soft ring/bounds, dimension information.
+- Keeps model proportions (fit centered rather than stretching into full card width).
+- Budget max 3,500 blocks per schematic, parser pre-samples up to ~9,000.
+- Single ThreadPoolExecutor for model raster; queue max 6. If rejected, preview returns failure rather than filling memory.
+- Only real successful image/frame preview entries become visible.
+- Это 2D rasterized 12-angle miniature, not a fully interactive 3D Minecraft viewport. It uses actual baked model geometry and texture atlas, but block entities/state/tile data are not complete. Не называть его полноценной 3D игрой/полным рендером Litematica.
+- Нужен in-game feedback пользователя, чтобы настроить размер, контраст, угол и разборчивость. CI не подтверждает качество изображения на конкретной видеокарте.
+
+## 7. Звуковой центр
+
+- Отдельный BuildMateSoundsScreen.java, кнопка «Звуки» из BuildMateSettingsScreen.
+- Master enabled default false.
+- Volume default 35%.
+- Preset default soft.
+- Config version migration: старый config без новой настройки должен записать disabled-by-default состояние.
+- Presets: soft, glass, pixel, wood, chime.
+- Vanilla event IDs use soft button, amethyst/glass, wood and chime-like cues. Sound manager fallback uses Minecraft UI button sound if resolver for selected ID unavailable.
+- Dedicated audition: current sound, success, error; preview works while master toggle off. Normal UI actions respect master toggle and chosen volume.
+- User adjusts volume +/-5%.
+- Does not touch global Minecraft sound categories/settings.
+- In-game test: default OFF on fresh config; old settings migrate off; turn on and test click/success/error; select presets and audition; adjust volume; restart and verify persistence.
+- Avoid loud/repetitive cues.
+
+## 8. BETA label / title
+
+- fabric.mod.json name stays BuildMate.
+- Main screen stays BuildMate.
+- Only BETA tag belongs to catalog screen header.
+- Workflow checks no mod metadata named "BuildMate 0.5.4 BETA".
+- Future release metadata/version naming shouldn't make user think the entire mod is beta.
+
+## 9. Сохранённые функции 0.5.3 и older versions
+
+Preserve:
+- Hologram renderer, full/partial modes, bounds, distance control.
+- Placement settings, quick placement one click vs continuous chain, aim target.
+- HUD and HUD editor.
+- Materials, portable shulker scan, shulker packing.
+- Materials by first N layers, from bottom local Y=0, step 1 and 10; selected layer count, inventory/shulker available stock and missing stock.
+- Inventory sorting/undo guarded by container state.
+- Profiles/config import/export.
+- Create schematic / selection tool.
+- Part Studio and textured preview.
+- Multiple themes.
+- Screens and Mod Menu hooks.
+Do not reset or replace these features during future refactor.
+
+## 10. CI workflow and validation
+
+Workflow .github/workflows/build-0.5.4.yml:
+1. Checkout branch buildmate-0.5.4-catalog-quality-audio.
+2. Java Temurin 25 and Gradle 9.9.0.
+3. Verify/extract 0.4.3 source archive from repo.
+4. Reapply checksum-validated patch sequence 0.4.4, 0.4.5, 0.5.1, 0.5.2, 0.5.3.
+5. Apply smooth scrolling from tools/apply_smooth_scroll.py.
+6. Decode/check SHA gzip 0.5.4 transition patch and apply.
+7. Run tools/validate_buildmate.py.
+8. Validate metadata/locales and build.
+9. Upload BuildMate-source-0.5.4 and BuildMate-0.5.4 artifacts.
+- CI command: gradle clean build --no-daemon --no-configuration-cache.
+- New branch PR should remain draft.
+
+Local static checks performed on 0.5.4:
+- python tools/validate_buildmate.py <root> passed.
+- 37 Java files checked for brace/parenthesis/bracket balancing and duplicate imports.
+- JSON metadata/ru_ru/en_us parsed.
+- Checks verify WebP plugin, 12 frame renderer, texture sampling, preview strict gate, Reden source, sound settings, smooth scroll, BETA-only catalog.
+- Patch applied to a clean 0.5.3 source tree with smooth scroll and compared byte-for-byte; diff -qr no output.
+- Patch gzip SHA: ff405992d87e0bca5fe150798b4adbd4a2218291d6d05478fda84f0e35fde1ef.
+- Source zip SHA: f61bc1034ef3a720270b0799788f556db2f6c79353ea5c0aac1e1d1c08bde519.
+- Source zip has 54 entries and passed testzip.
+- Full Gradle compile not performed locally: only JDK 21, no Gradle executable; project needs Java 25. GitHub Actions must prove compile.
+
+IMPORTANT: successful CI proves compile/package and static script only. It does NOT prove live API connection, image decoding in-game, 12-frame renderer aesthetic/performance, sound/settings runtime, or stability on all Sodium/GPU configs. Never tell user these were tested directly.
+
+## 11. Required in-game test checklist after JAR delivery
+
+1. Minecraft 26.4.1 + Fabric Loader 0.20.1+ + Fabric API 0.170.1+ + Java25.
+2. Main menu and metadata should say BuildMate; BETA only appears at top of catalogue.
+3. Open catalog, use medieval house, medieval tavern, castle, ancient temple, fantasy village, nordic, asian temple, harbor; verify Mosaicary, MCS and Reden.
+4. No entry may show without cover or complete 12-frame model preview. If an entry is missing, it should be hidden rather than show blank placeholder.
+5. Check an MCS WebP cover; it should decode/show actual image.
+6. Check a source item with no image: 3D mini hologram should be complete, correctly proportioned, textured, legible, and rotate on hover.
+7. Inspect card text with long author/title/license; should not overlap button.
+8. Try clicking Download; format and import should work, unsupported source files must be rejected with error and not enter library.
+9. Wheel scroll should be smooth and card click positions should track animated card positions.
+10. Settings → Sounds: verify default OFF; test all presets; volume changes; success/error samples; toggling off silences BuildMate cues only; restart and verify persistence.
+11. Materials → Layers: choose 5, 10, 15 etc; verify first N bottom-up layers, materials, stock, shortages, packing.
+12. Re-test old hologram/placement/HUD/profiles/sorting.
+13. On weak laptop with Sodium, note FPS/RAM during catalogue scrolling and preview generation. Do not claim low-end optimization confirmed without measurements.
+
+## 12. Установка
+
+1. Exit Minecraft / launcher.
+2. Make a backup of current BuildMate JAR.
+3. Remove only old BuildMate JAR from the profile's mods folder.
+4. Put buildmate-0.5.4.jar there. Do not delete Fabric API, Sodium, Mod Menu or other mods.
+5. Start Minecraft 26.4.1 with Java25 and Fabric.
+6. If crash, send latest.log/crash report. Do not randomly delete other mods.
+
+## 13. Remaining tasks for next chat
+
+1. Verify newest workflow run on exact head SHA and PR #6.
+2. If failed, inspect GitHub job logs and fix the first real compilation/API error.
+3. If success, download BuildMate-0.5.4 artifact and BuildMate-source-0.5.4 artifact.
+4. Verify ZIP/JAR integrity, embedded fabric.mod.json, version 0.5.4, Minecraft 26.4.1, Java25+, author gefast, class count, jar SHA/size.
+5. Update this context file with the exact successful Actions run, artifact IDs, JAR SHA, source SHA and new commit.
+6. Keep PR #6 draft; do not merge and do not touch main.
+7. Provide user with direct downloadable JAR, source ZIP and this context file.
+
+---
+
+Current state: source and patch are statically checked; branch and workflow are created; CI may still be pending. No claim of successful Java25 build or Minecraft runtime until verified.
