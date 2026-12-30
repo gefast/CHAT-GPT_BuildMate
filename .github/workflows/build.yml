@@ -1,9 +1,9 @@
-name: Build BuildMate 0.5.2
+name: Build BuildMate 0.5.3
 
 on:
   push:
     branches:
-      - buildmate-0.5.2
+      - buildmate-0.5.3
   workflow_dispatch:
 
 permissions:
@@ -99,7 +99,7 @@ jobs:
           grep -q 'graphics.item' project/src/client/java/ru/buildmate/client/BuildMatePreview.java
           grep -q 'getHoverName' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
 
-      - name: Apply BuildMate 0.5.2 Schematic Gallery
+      - name: Apply BuildMate 0.5.3 Schematic Gallery
         shell: bash
         run: |
           set -euo pipefail
@@ -122,6 +122,27 @@ jobs:
           if grep -R -nE 'TextFieldWidget|displayClientMessage|modImplementation|modCompileOnly|org.lwjgl.glfw|GLFW\\.' project/src/client/java project/build.gradle; then
             echo "Legacy or incompatible API/configuration was found"; exit 1
           fi
+
+      - name: Apply BuildMate 0.5.3 gallery fixes, audio and layer materials
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_B64="patches/BuildMate-0.5.3.patch.bz2.b64"
+          cat "${PATCH_B64}.part01" "${PATCH_B64}.part02" "${PATCH_B64}.part03" "${PATCH_B64}.part04" "${PATCH_B64}.part05" "${PATCH_B64}.part06" "${PATCH_B64}.part07" "${PATCH_B64}.part08a" "${PATCH_B64}.part08b" "${PATCH_B64}.part08c" "${PATCH_B64}.part08d" "${PATCH_B64}.part08e" "${PATCH_B64}.part08f" "${PATCH_B64}.part08g" | base64 --decode > /tmp/BuildMate-0.5.3.patch.bz2
+          bzip2 -t /tmp/BuildMate-0.5.3.patch.bz2
+          echo "edef4f2fe6a72b9a71094a8b856114bd2bbded500d3498f5b45c4b4ddce7e4c5  /tmp/BuildMate-0.5.3.patch.bz2" | sha256sum --check
+          bzip2 -dc /tmp/BuildMate-0.5.3.patch.bz2 > /tmp/BuildMate-0.5.3.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.3.patch
+          python3 tools/apply_smooth_scroll.py project
+          grep -q 'scrollTargetPx' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
+          grep -qx 'mod_version=0.5.3' project/gradle.properties
+          grep -q 'View.LAYERS' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
+          grep -q 'selectedLayerCount' project/src/client/java/ru/buildmate/client/BuildMateMaterialsScreen.java
+          grep -q 'modSoundsEnabled' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'MCS Blueprints' project/README.md
+          grep -q 'BETA' project/src/client/java/ru/buildmate/client/BuildMateCatalogScreen.java
+          grep -q 'catalog-downloads' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
+          grep -q 'catalog-preview-staging' project/src/client/java/ru/buildmate/client/BuildMateCatalogRepository.java
 
       - name: Validate metadata and resources
         shell: bash
@@ -147,10 +168,10 @@ jobs:
           print("JSON, version, author, Minecraft dependency, Mod Menu link and catalogue docs passed.")
           PY
 
-      - name: Export BuildMate 0.5.2 source
+      - name: Export BuildMate 0.5.3 source
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-source-0.5.2
+          name: BuildMate-source-0.5.3
           path: project/
           if-no-files-found: error
           compression-level: 0
@@ -166,7 +187,7 @@ jobs:
         if: ${{ failure() }}
         shell: bash
         run: |
-          echo '### BuildMate 0.5.2 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.5.3 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -174,7 +195,7 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.5.2
-          path: project/build/libs/buildmate-0.5.2.jar
+          name: BuildMate-0.5.3
+          path: project/build/libs/buildmate-0.5.3.jar
           if-no-files-found: error
           compression-level: 0
