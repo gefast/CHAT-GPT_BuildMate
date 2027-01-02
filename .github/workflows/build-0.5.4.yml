@@ -251,6 +251,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "f2c3607d38b39e3025d031f8b8fa38d9dd2540a219d6eb84553e2234dd5e1336  patches/BuildMate-0.5.7.patch.gz.b64.part01" | sha256sum --check
+          echo "cfba1fb0ad40fd666ea5f346e0410644081231c1ff39d7602001799fabbb21fe  patches/BuildMate-0.5.7.patch.gz.b64.part02" | sha256sum --check
+          echo "ef2ae42bea299e60b0df797ab7dd583d4d2dc0928dd7588dbbb53032425b8289  patches/BuildMate-0.5.7.patch.gz.b64.part03" | sha256sum --check
+          echo "e940e3820a13e900a04b36f752fcb13b6426729359b5d0fb67e748faeb1a2690  patches/BuildMate-0.5.7.patch.gz.b64.part04" | sha256sum --check
+          echo "2f11c79228c01893c2aab4a8e54dc14c43259336e5f5211dc0758735b7fd6cfb  patches/BuildMate-0.5.7.patch.gz.b64.part05" | sha256sum --check
+          echo "24e079d09f2aa46124f9ff2c9836ed1f439111187374614c4f80ff82cde73393  patches/BuildMate-0.5.7.patch.gz.b64.part06" | sha256sum --check
+          echo "e49d70a814479a33a0351622973c8bd5a94131281e7aacb5b779860f6782171c  patches/BuildMate-0.5.7.patch.gz.b64.part07" | sha256sum --check
+          echo "34a2800a4aaf21ac25553a35e9937a76d03c9fac45bc7e6c5126ae73cff50ebb  patches/BuildMate-0.5.7.patch.gz.b64.part08" | sha256sum --check
+          echo "e0b8271feb5ac591173cc78bb052a0f5d56cf0a08301055e1b0b0401c26bb1c0  patches/BuildMate-0.5.7.patch.gz.b64.part09" | sha256sum --check
+          echo "6474489f25487249172bd2ffb3d9827631f6f840d5dc85c489715979edf2c746  patches/BuildMate-0.5.7.patch.gz.b64.part10" | sha256sum --check
+          echo "6d783a7169dca5ab7bd4ed502bb990fbfa4649b3e3db2c7c022a123f700e17e8  patches/BuildMate-0.5.7.patch.gz.b64.part11" | sha256sum --check
+          echo "48339571aaf3425e77fdfe0bfea2809cf399eb7b670a05f808fdf77c7fcaac7b  patches/BuildMate-0.5.7.patch.gz.b64.part12" | sha256sum --check
+          echo "9b138b752be5b5f416247c80e503367a5fc851c1e1b5d6e070b1a89f3e3f395f  patches/BuildMate-0.5.7.patch.gz.b64.part13" | sha256sum --check
+          echo "7a367823cb77a0f4564880c8f92223af0bd642eb658b476495f044ef0463df9e  patches/BuildMate-0.5.7.patch.gz.b64.part14" | sha256sum --check
+          echo "e4a200bd6f7e2057c6a28eaa50ef11d5ab9469088e481ac61d73d0040d20aafd  patches/BuildMate-0.5.7.patch.gz.b64.part15" | sha256sum --check
+          echo "8fc21fa8c4e5f52eed632a85c25312fafa19deca06e8a8983dd3e50e10f3e8a1  patches/BuildMate-0.5.7.patch.gz.b64.part16" | sha256sum --check
+          echo "7f3cd91967b09d363d7d4db37f869c8f5674d18bb7cfad19dcf919e4f2e746f6  patches/BuildMate-0.5.7.patch.gz.b64.part17" | sha256sum --check
+          echo "572fb364936de4f1d0dbdcb2ba6e26470df24f8e3f0a56c84c731e60946597a4  patches/BuildMate-0.5.7.patch.gz.b64.part18" | sha256sum --check
+          echo "a588d03744726ad9312d946cfa07864990e9100f893493c4ef0db8327208f968  patches/BuildMate-0.5.7.patch.gz.b64.part19" | sha256sum --check
+          echo "a20e5774791a85be7068b5ab8e249dcbf96746862c8ce35e4e0561438431ee40  patches/BuildMate-0.5.7.patch.gz.b64.part20" | sha256sum --check
+          echo "257254485a0cbf244c438163c30c0959f15a2fe521985e409aeaa79c9c33031d  patches/BuildMate-0.5.7.patch.gz.b64.part21" | sha256sum --check
           cat patches/BuildMate-0.5.7.patch.gz.b64.part01 \
               patches/BuildMate-0.5.7.patch.gz.b64.part02 \
               patches/BuildMate-0.5.7.patch.gz.b64.part03 \
