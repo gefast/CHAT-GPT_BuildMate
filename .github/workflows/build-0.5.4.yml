@@ -1,4 +1,4 @@
-name: Build BuildMate 0.5.6
+name: Build BuildMate 0.5.7
 
 on:
   push:
@@ -6,7 +6,11 @@ on:
       - buildmate-0.5.4-catalog-quality-audio
       - buildmate-0.5.5
       - buildmate-0.5.6
+      - buildmate-0.5.7
     paths-ignore:
+      - 'BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА_0.5.7.md'
+      - 'BuildMate-context-0.5.7.md'
+      - 'BuildMate-context-0.5.7.txt'
       - 'BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА_0.5.6.md'
       - 'BuildMate-context-0.5.6.md'
       - 'BuildMate-context-0.5.6.txt'
@@ -225,7 +229,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat patches/BuildMate-0.5.6.patch.gz.b64.part01 \
+          cat patches/BuildMate-0.5.7.patch.gz.b64.part01 \
               patches/BuildMate-0.5.6.patch.gz.b64.part02a \
               patches/BuildMate-0.5.6.patch.gz.b64.part02 \
               patches/BuildMate-0.5.6.patch.gz.b64.part03 \
@@ -241,6 +245,39 @@ jobs:
           grep -q 'private static boolean worldEditToolsEnabled;' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
           grep -q 'final String authorKey = author;' project/src/client/java/ru/buildmate/client/BuildMateCatalogNames.java
           grep -q 'Инвентарь заполнен. Освободи слот' project/src/client/java/ru/buildmate/client/BuildMateEditMode.java
+          python3 project/tools/validate_buildmate.py project
+
+      - name: Apply BuildMate 0.5.7 incremental improvements
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat patches/BuildMate-0.5.7.patch.gz.b64.part01 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part02 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part03 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part04 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part05 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part06 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part07 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part08 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part09 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part10 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part11 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part12 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part13 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part14 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part15 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part16 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part17 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part18 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part19 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part20 \
+              patches/BuildMate-0.5.7.patch.gz.b64.part21 > /tmp/BuildMate-0.5.7.patch.gz.b64
+          base64 --decode /tmp/BuildMate-0.5.7.patch.gz.b64 > /tmp/BuildMate-0.5.7.patch.gz
+          echo "d36c602885efd962ccc14db3e9c27279dcca594ca5f8dec5d81e88f1f60bf442  /tmp/BuildMate-0.5.7.patch.gz" | sha256sum --check
+          gzip -t /tmp/BuildMate-0.5.7.patch.gz
+          gzip -dc /tmp/BuildMate-0.5.7.patch.gz > /tmp/BuildMate-0.5.7.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.7.patch
+          grep -qx 'mod_version=0.5.7' project/gradle.properties
           python3 project/tools/validate_buildmate.py project
 
       - name: Validate metadata and resources
@@ -267,10 +304,10 @@ jobs:
           print("JSON, version, author, Minecraft dependency, Mod Menu link and catalogue docs passed.")
           PY
 
-      - name: Export BuildMate 0.5.6 source
+      - name: Export BuildMate 0.5.7 source
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-source-0.5.6
+          name: BuildMate-source-0.5.7
           path: project/
           if-no-files-found: error
           compression-level: 0
@@ -286,7 +323,7 @@ jobs:
         if: ${{ failure() }}
         shell: bash
         run: |
-          echo '### BuildMate 0.5.6 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.5.7 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -295,6 +332,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: BuildMate-0.5.6
-          path: project/build/libs/buildmate-0.5.6.jar
+          path: project/build/libs/buildmate-0.5.7.jar
           if-no-files-found: error
           compression-level: 0
