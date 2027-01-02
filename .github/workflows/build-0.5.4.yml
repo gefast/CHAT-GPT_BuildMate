@@ -214,6 +214,9 @@ jobs:
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.5.patch
           grep -qx 'mod_version=0.5.5' project/gradle.properties
           python3 project/tools/validate_buildmate.py project
+          patch --directory=project -p1 --forward < patches/BuildMate-0.5.5.1-compile-fix.patch
+          grep -q 'SuppressWarnings({"rawtypes", "unchecked"})' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
+          python3 project/tools/validate_buildmate.py project
 
       - name: Validate metadata and resources
         shell: bash
