@@ -237,6 +237,11 @@ jobs:
           patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.6.patch
           grep -qx 'mod_version=0.5.6' project/gradle.properties
           python3 project/tools/validate_buildmate.py project
+          patch --directory=project -p1 --forward < patches/BuildMate-0.5.6.1-compile-fix.patch
+          grep -q 'private static boolean worldEditToolsEnabled;' project/src/client/java/ru/buildmate/client/BuildMateConfig.java
+          grep -q 'final String authorKey = author;' project/src/client/java/ru/buildmate/client/BuildMateCatalogNames.java
+          grep -q 'Инвентарь заполнен. Освободи слот' project/src/client/java/ru/buildmate/client/BuildMateEditMode.java
+          python3 project/tools/validate_buildmate.py project
 
       - name: Validate metadata and resources
         shell: bash
