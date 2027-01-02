@@ -1,0 +1,43 @@
+--- a/src/client/java/ru/buildmate/client/BuildMateConfig.java
++++ b/src/client/java/ru/buildmate/client/BuildMateConfig.java
+@@ -45,6 +45,9 @@
+    private static String selectionToolId = "minecraft:stick";
+    private static String selectionToolBeforeWorldEdit = "minecraft:stick";
+    private static boolean worldEditWandActive;
++   private static boolean worldEditToolsEnabled;
++   private static int libraryLayoutMode;
++   private static int libraryPreviewMode;
+    private static float statusX = 0.99F, statusY = 0.02F;
+    private static float targetX = 0.50F, targetY = 0.06F;
+    private static float controlsX = 0.02F, controlsY = 0.70F;
+--- a/src/client/java/ru/buildmate/client/BuildMateCatalogNames.java
++++ b/src/client/java/ru/buildmate/client/BuildMateCatalogNames.java
+@@ -53,8 +53,9 @@
+       String result = generic ? "Постройка" : base;
+       if (!author.isBlank()) result += " · " + author;
+       else if (!shortId.isBlank()) result += " №" + shortId;
++      final String authorKey = author;
+       if (duplicates > 1L && visibleEntries != null && visibleEntries.stream()
+-            .filter(other -> displayName(other).equalsIgnoreCase(base) && !clean(other.author()).equalsIgnoreCase(author)).count() == 0L
++            .filter(other -> displayName(other).equalsIgnoreCase(base) && !clean(other.author()).equalsIgnoreCase(authorKey)).count() == 0L
+             && !shortId.isBlank() && !result.contains(shortId)) {
+          String provider = clean(entry.provider()).replaceAll("[^A-Za-z0-9]", "");
+          result += " №" + shortId + (provider.isBlank() ? "" : " · " + provider);
+--- a/src/client/java/ru/buildmate/client/BuildMateEditMode.java
++++ b/src/client/java/ru/buildmate/client/BuildMateEditMode.java
+@@ -135,11 +135,14 @@
+    }
+ 
+    private static void wand(ServerPlayer player) {
+-      BuildMateConfig.setWorldEditWandTool();
+       if (!player.getInventory().contains(new ItemStack(Items.WOODEN_AXE))) {
+          ItemStack axe = new ItemStack(Items.WOODEN_AXE);
+-         if (!player.getInventory().add(axe)) player.drop(axe, false);
++         if (!player.getInventory().add(axe)) {
++            feedback(player, "Инвентарь заполнен. Освободи слот и повтори //wand.");
++            return;
++         }
+       }
++      BuildMateConfig.setWorldEditWandTool();
+       feedback(player, "Топор выделения выдан: ЛКМ — точка 1, ПКМ — точка 2.");
+    }
