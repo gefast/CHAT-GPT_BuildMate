@@ -229,7 +229,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat patches/BuildMate-0.5.7.patch.gz.b64.part01 \
+          cat patches/BuildMate-0.5.6.patch.gz.b64.part01 \
               patches/BuildMate-0.5.6.patch.gz.b64.part02a \
               patches/BuildMate-0.5.6.patch.gz.b64.part02 \
               patches/BuildMate-0.5.6.patch.gz.b64.part03 \
@@ -331,7 +331,7 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.5.6
+          name: BuildMate-0.5.7
           path: project/build/libs/buildmate-0.5.7.jar
           if-no-files-found: error
           compression-level: 0
