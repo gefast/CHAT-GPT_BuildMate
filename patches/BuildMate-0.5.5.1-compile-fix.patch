@@ -1,0 +1,11 @@
+--- a/src/client/java/ru/buildmate/client/BuildMateHologram.java
++++ b/src/client/java/ru/buildmate/client/BuildMateHologram.java
+@@ -849,7 +849,8 @@
+       return result;
+    }
+ 
+-   private static String propertyValueName(net.minecraft.world.level.block.state.properties.Property<?> property, BlockState state) {
++   @SuppressWarnings({"rawtypes", "unchecked"})
++   private static String propertyValueName(net.minecraft.world.level.block.state.properties.Property property, BlockState state) {
+       return property.getName(state.getValue(property));
+    }

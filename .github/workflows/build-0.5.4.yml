@@ -1,13 +1,14 @@
-name: Build BuildMate 0.5.4
+name: Build BuildMate 0.5.5
 
 on:
   push:
     branches:
       - buildmate-0.5.4-catalog-quality-audio
+      - buildmate-0.5.5
     paths-ignore:
-      - 'BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА_0.5.4.md'
-      - 'BuildMate-context-0.5.4.md'
-      - 'BuildMate-context-0.5.4.txt'
+      - 'BuildMate_ПОЛНЫЙ_КОНТЕКСТ_ДЛЯ_НОВОГО_ЧАТА_0.5.5.md'
+      - 'BuildMate-context-0.5.5.md'
+      - 'BuildMate-context-0.5.5.txt'
   workflow_dispatch:
 
 permissions:
@@ -197,6 +198,26 @@ jobs:
             echo "A NeoForge-only sprite pixel method remains"; exit 1
           fi
 
+      - name: Apply BuildMate 0.5.5 incremental improvements
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat patches/BuildMate-0.5.5.patch.gz.b64.part01 \
+              patches/BuildMate-0.5.5.patch.gz.b64.part02 \
+              patches/BuildMate-0.5.5.patch.gz.b64.part03 \
+              patches/BuildMate-0.5.5.patch.gz.b64.part04 \
+              patches/BuildMate-0.5.5.patch.gz.b64.part05 > /tmp/BuildMate-0.5.5.patch.gz.b64
+          base64 --decode /tmp/BuildMate-0.5.5.patch.gz.b64 > /tmp/BuildMate-0.5.5.patch.gz
+          echo "920e9a8461f0331b38a454e85a45f5fd5f2b0b256eeb0a26964baa39353a4c22  /tmp/BuildMate-0.5.5.patch.gz" | sha256sum --check
+          gzip -t /tmp/BuildMate-0.5.5.patch.gz
+          gzip -dc /tmp/BuildMate-0.5.5.patch.gz > /tmp/BuildMate-0.5.5.patch
+          patch --directory=project -p1 --forward < /tmp/BuildMate-0.5.5.patch
+          grep -qx 'mod_version=0.5.5' project/gradle.properties
+          python3 project/tools/validate_buildmate.py project
+          patch --directory=project -p1 --forward < patches/BuildMate-0.5.5.1-compile-fix.patch
+          grep -q 'SuppressWarnings({"rawtypes", "unchecked"})' project/src/client/java/ru/buildmate/client/BuildMateHologram.java
+          python3 project/tools/validate_buildmate.py project
+
       - name: Validate metadata and resources
         shell: bash
         run: |
@@ -221,10 +242,10 @@ jobs:
           print("JSON, version, author, Minecraft dependency, Mod Menu link and catalogue docs passed.")
           PY
 
-      - name: Export BuildMate 0.5.3 source
+      - name: Export BuildMate 0.5.5 source
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-source-0.5.4
+          name: BuildMate-source-0.5.5
           path: project/
           if-no-files-found: error
           compression-level: 0
@@ -240,7 +261,7 @@ jobs:
         if: ${{ failure() }}
         shell: bash
         run: |
-          echo '### BuildMate 0.5.4 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
+          echo '### BuildMate 0.5.5 build diagnostics' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           grep -E -A5 'error:|What went wrong|Could not find method|Execution failed' project/build.log | head -120 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -248,7 +269,7 @@ jobs:
       - name: Upload the mod JAR
         uses: actions/upload-artifact@v7
         with:
-          name: BuildMate-0.5.4
-          path: project/build/libs/buildmate-0.5.4.jar
+          name: BuildMate-0.5.5
+          path: project/build/libs/buildmate-0.5.5.jar
           if-no-files-found: error
           compression-level: 0
